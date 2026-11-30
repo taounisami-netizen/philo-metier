@@ -25,6 +25,8 @@ export type Depart = { nom: string; latitude: number; longitude: number };
 
 export const MAX_COMPARES = 4;
 const CLE_AGE = "philo-metier:age";
+const SOURCE_INSERJEUNES =
+  "https://www.data.gouv.fr/datasets/inserjeunes-apprentissage-par-centre-de-formation-dapprentis-cfa-et-formation-fine-niveau-cap-a-bts";
 const SOURCE_PRO = "https://www.service-public.gouv.fr/particuliers/vosdroits/F15478";
 const MOIS = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
 
@@ -215,6 +217,26 @@ export default function Comparaison({
       titre: "Diplôme",
       valeur: (c) => (c.type === "offre" ? c.offre.diplome ?? "non précisé" : c.formation.intitule),
     },
+    {
+      titre: "Anciens en emploi",
+      valeur: (c) => {
+        if (c.type === "offre") return "—";
+        const i = c.formation.insertion;
+        if (!i) return "non publié";
+        return (
+          <>
+            {i.emploi_6_mois} % à 6 mois
+            {i.emploi_12_mois != null && `, ${i.emploi_12_mois} % à 12 mois`}
+            {i.contrats_interrompus != null && (
+              <span className="douce">
+                <br />
+                {i.contrats_interrompus} % de contrats interrompus
+              </span>
+            )}
+          </>
+        );
+      },
+    },
     { titre: "Ce que ça te coûte", valeur: () => <strong>0 €</strong> },
     { titre: "Salaire minimum", valeur: (c) => salaire(c, grille, age) },
     {
@@ -303,6 +325,12 @@ export default function Comparaison({
               <a href={s.url} target="_blank" rel="noopener noreferrer">{s.nom}</a>.
             </span>
           ))}
+        </p>
+        <p>
+          <strong>Anciens en emploi :</strong> part des apprentis sortis de ce CFA et de ce diplôme qui ont un
+          emploi salarié 6 et 12 mois après, et part de contrats rompus avant la fin (CAP à BTS ; « non publié »
+          pour les petites promotions).{" "}
+          <a href={SOURCE_INSERJEUNES} target="_blank" rel="noopener noreferrer">InserJeunes (DEPP-DARES)</a>.
         </p>
         <p>
           <strong>Trajets :</strong> {trajets?.precisions.join(" ") ?? "calculés par l'IGN, en voiture et à pied."}{" "}

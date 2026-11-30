@@ -29,3 +29,6 @@ frontend/.next/
 
 # Jeu de données ONISEP (Idéo-Fiches métiers), utilisé une fois pour les liens : trop gros pour le dépôt
 Ideo-Fiches*.xml
+
+# Fichier brut InserJeunes (20 Mo) : seul app/grille/inserjeunes.json, réduit, est versionné
+fr-en-inserjeunes-*.csv

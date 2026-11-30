@@ -24,3 +24,6 @@ services:
         sync: false
       - key: CLAUDE_MODEL
         value: claude-haiku-5-5
+      # En ligne : pas de documentation publique de l'API (/docs), erreurs sans détail (voir main.py)
+      - key: PRODUCTION
+        value: "1"

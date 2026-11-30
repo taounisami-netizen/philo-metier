@@ -6,7 +6,7 @@ Le site est construit comme un immeuble :
 |---|---|---|
 | 1 | Profil, métier, voie d'accès réaliste avec les moyens | en ligne |
 | 2 | Offres d'alternance et formations en apprentissage près de chez soi, sources citées | **en ligne** |
-| 3 | Comparer jusqu'à 4 offres ou formations : coût, salaire minimum selon l'âge, trajet, durée, début, contact | **en ligne** (taux d'emploi des anciens : à venir) |
+| 3 | Comparer jusqu'à 4 offres ou formations : coût, salaire minimum selon l'âge, trajet, durée, début, contact, devenir des anciens apprentis | **en ligne** |
 | 4 | Compte **facultatif** : retrouver ses résultats et ses offres sur un autre appareil, suivi des candidatures | à décider |
 
 Principe : tout ce qui sert à s'orienter et à trouver (étages 1 à 3) marche **sans compte**. L'adaptation
@@ -66,6 +66,7 @@ pendant qu'on fait défiler ; « Comparer » ouvre un tableau côte à côte. Un
 | Où, durée, début, diplôme, contact | La bonne alternance (voir ci-dessus) |
 | En voiture, à pied | [calcul d'itinéraire de l'IGN](https://cartes.gouv.fr/aide/fr/guides-utilisateur/utiliser-les-services-de-la-geoplateforme/calcul-itineraire/) (Géoplateforme, libre, sans clé, 5 requêtes/s par adresse IP). Voiture sans bouchons ; à pied à 4 km/h, seulement sous ~6 km |
 | En transports | lien vers Google Maps : aucun service national ouvert ne calcule les transports en commun. Google ne reçoit rien tant qu'on ne clique pas |
+| Anciens en emploi | [InserJeunes (DEPP-DARES)](https://www.data.gouv.fr/datasets/inserjeunes-apprentissage-par-centre-de-formation-dapprentis-cfa-et-formation-fine-niveau-cap-a-bts) : part des apprentis sortis de ce CFA et de ce diplôme en emploi salarié 6 et 12 mois après, part de contrats interrompus. Rapproché par le code du CFA (UAI) et du diplôme (CFD) que donne La bonne alternance. Du CAP au BTS seulement ; « non publié » quand la promotion est trop petite (secret statistique) |
 | Ce que ça te coûte : 0 € | en alternance, l'opérateur de compétences de l'entreprise paie la formation et le centre ne peut rien facturer (Code du travail, art. L6211-1 et L6332-14) |
 | Salaire minimum | % du SMIC selon l'âge et l'année de contrat (art. D6222-26), [Service-Public.fr](https://www.service-public.gouv.fr/particuliers/vosdroits/F2918) ; SMIC de 1 867,02 € brut depuis le 1er juin 2026. Pour un contrat de professionnalisation (autre grille), le site renvoie vers Service-Public |
 
@@ -75,6 +76,29 @@ plus de 13 mois, pour penser à le mettre à jour à chaque revalorisation.
 
 Les trajets ne sont calculés qu'à l'ouverture de la comparaison (au plus 8 appels à l'IGN), gardés 24 h, et limités
 à 10 demandes par minute et par visiteur.
+
+## Cloisonnement entre visiteurs
+
+Le site n'a pas de compte et ne garde rien d'un visiteur côté serveur : chaque résultat est recalculé à partir de
+la demande, puis oublié. Personne ne peut donc voir les réponses d'un autre. Ce que vérifient les tests
+(`backend/tests/test_securite.py`) :
+
+- aucune route `/api/…/{id}` : rien n'est rangé ni consultable par identifiant ;
+- un parcours complet (résultat + rédaction) n'écrit aucun fichier ;
+- l'API refuse toute requête qui ne vient pas du site (secret `CLE_INTERNE`, comparé à temps constant) ;
+- en production (`PRODUCTION=1`), la documentation de l'API (`/docs`) est masquée.
+
+Ce qui reste en mémoire, temporairement et sans lien avec une personne : les compteurs de la limite par adresse IP
+(une journée au plus), et les réponses publiques mises en cache (offres d'une zone, trajets entre deux points
+arrondis à 1 km). Les journaux de Render ne gardent plus les adresses appelées (`--no-access-log`).
+
+Dans le navigateur : la ville choisie et l'âge (facultatif) sont gardés dans le `localStorage`, pour ne pas les
+redemander. Sur un ordinateur partagé, la personne suivante les verrait pré-remplis.
+
+**Le jour où un compte facultatif arrivera (étage 4)**, il faudra avant de le mettre en ligne : vérifier sur chaque
+route que la donnée demandée appartient bien à l'utilisateur connecté, utiliser des identifiants impossibles à
+deviner, et écrire des tests « A ne voit pas les données de B ». Le test « aucune route avec {id} » cassera
+volontairement à ce moment-là, pour le rappeler.
 
 ## Vie privée
 
@@ -88,7 +112,9 @@ Les trajets ne sont calculés qu'à l'ouverture de la comparaison (au plus 8 app
 - Les codes ROME viennent des fiches ONISEP. Pour 15 métiers, il n'y en a pas, ou ils ne mènent pas à l'alternance (métiers à l'étranger, accès par concours) : le site l'explique au lieu d'afficher une liste vide.
 - L'API Apprentissage réserve l'**envoi de candidatures** aux plateformes partenaires : le bouton mène à la page de l'offre, où l'on postule.
 - Les offres hors alternance (France Travail) et les prix des formations hors apprentissage (Mon Compte Formation) ne sont pas encore couverts.
-- Le taux d'emploi des anciens élèves (données InserJeunes) n'est pas encore affiché.
+- Le devenir des anciens apprentis (InserJeunes) ne couvre que le CAP au BTS, et seulement les promotions assez nombreuses.
+  Mise à jour : télécharger le nouveau CSV sur data.gouv.fr, puis `python -m ingestion.inserjeunes chemin/du/fichier.csv`
+  (3 derniers millésimes gardés, le plus récent publié pour chaque couple CFA × diplôme).
 - Pas de temps de trajet en transports en commun calculé par le site (lien vers Google Maps à la place).
 - Le salaire affiché est le minimum à l'âge actuel : il augmente aussi quand on passe 18, 21 ou 26 ans en cours de contrat.
 

@@ -375,3 +375,6 @@ details.plus > p { font-size: 0.95rem; }
 
 .colonne-profil .philosophie { font-size: 1rem; line-height: 1.55; margin: 0.25rem 0 0; }
 .colonne-suite .echos li { font-size: 0.95rem; margin-bottom: 0.6rem; }
+
+.carte-opportunite .insertion { font-size: 0.88rem; margin: 0.3rem 0; color: var(--vert-de-gris-fonce); }
+.carte-opportunite .insertion strong { font-size: 1rem; }

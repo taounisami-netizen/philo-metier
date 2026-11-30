@@ -174,6 +174,7 @@ export type Formation = {
   longitude?: number | null;
   adresse?: string | null;
   duree_mois?: number | null;
+  insertion?: Insertion | null;
 };
 export type Recruteur = {
   nom: string;
@@ -205,6 +206,13 @@ export type Opportunites = {
 };
 
 // --- Étage 3 : coût, salaire, trajets ---------------------------------------------------
+
+export type Insertion = {
+  emploi_6_mois: number;
+  emploi_12_mois: number | null;
+  contrats_interrompus: number | null;
+  millesime: string;
+};
 
 export type Remuneration = {
   cout_apprenti: number;

@@ -232,6 +232,12 @@ function CarteFormation({ f, comparer }: { f: Formation; comparer: Basculer }) {
           </>
         )}
       </p>
+      {f.insertion && (
+        <p className="insertion" title={`InserJeunes, ${f.insertion.millesime}`}>
+          <strong>{f.insertion.emploi_6_mois} %</strong> des anciens apprentis en emploi 6 mois après
+          {f.insertion.emploi_12_mois != null && <> ({f.insertion.emploi_12_mois} % à 12 mois)</>}
+        </p>
+      )}
       {(f.telephone || f.email) && (
         <p className="provenance">
           Contacter l'école :{" "}

@@ -28,6 +28,7 @@ from datetime import date, datetime
 from urllib.parse import urlencode
 
 import httpx
+from .insertion import Insertion, insertion as insertion_de
 from pydantic import BaseModel, Field
 
 URL_LBA = "https://api.apprentissage.beta.gouv.fr/api"
@@ -79,6 +80,7 @@ class Formation(BaseModel):
     longitude: float | None = None
     adresse: str | None = None
     duree_mois: int | None = None      # durée indicative du cycle
+    insertion: Insertion | None = None # devenir des anciens apprentis (InserJeunes), si publié
 
 
 class Recruteur(BaseModel):
@@ -141,6 +143,10 @@ SOURCES = [
                 "(catalogue des Carif-Oref), via l'API Apprentissage du ministère du Travail"),
     Source(nom="Géoplateforme (IGN)", url="https://geoservices.ign.fr/services-geoplateforme-geocodage",
            role="position des communes, pour calculer les distances"),
+    Source(nom="InserJeunes (DEPP-DARES)",
+           url="https://www.data.gouv.fr/datasets/inserjeunes-apprentissage-par-centre-de-formation-dapprentis-cfa-et-formation-fine-niveau-cap-a-bts",
+           role="devenir des anciens apprentis de chaque CFA et formation (CAP à BTS) : part en emploi 6 et 12 mois "
+                "après, part de contrats interrompus"),
 ]
 CLASSEMENT = ("Offres : les plus proches d'abord, puis les plus récentes à distance égale (à 5 km près). "
               "Formations : les plus proches d'abord, puis la session qui commence le plus tôt.")
@@ -332,6 +338,11 @@ def formation_depuis(brut: dict, lat: float, lon: float, aujourd_hui: date) -> F
         longitude=round(position[1], 5) if position else None,
         adresse=_adresse_formation(_get(brut, "lieu", "adresse")),
         duree_mois=round(duree * 12) if isinstance(duree, (int, float)) and 0 < duree <= 6 else None,
+        insertion=insertion_de(
+            [_get(brut, "lieu", "uai"), _get(brut, "formateur", "organisme", "identifiant", "uai"),
+             _get(brut, "responsable", "organisme", "identifiant", "uai")],
+            _get(brut, "certification", "valeur", "identifiant", "cfd"),
+        ),
     )
 
 

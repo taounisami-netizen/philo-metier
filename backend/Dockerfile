@@ -29,4 +29,6 @@ USER api
 
 # Render choisit le port avec la variable PORT (10000 par défaut).
 EXPOSE 10000
-CMD ["sh", "-c", "exec uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-10000}"]
+# --no-access-log : les journaux de Render ne gardent pas les adresses appelées, qui peuvent
+# contenir ce que le visiteur a tapé (la ville cherchée dans /api/communes?q=…). Les erreurs restent journalisées.
+CMD ["sh", "-c", "exec uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-10000} --no-access-log"]

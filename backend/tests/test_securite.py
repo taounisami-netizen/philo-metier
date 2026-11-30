@@ -147,3 +147,42 @@ def test_texte_utilisateur_ne_peut_pas_fermer_sa_balise():
     balise = generation._balise(piege)
     assert balise.count("<texte_utilisateur>") == 1 and balise.count("</texte_utilisateur>") == 1
     assert balise.startswith("<texte_utilisateur>") and balise.endswith("</texte_utilisateur>")
+
+
+# --- Cloisonnement entre visiteurs ---------------------------------------------------------------
+# Le site n'a pas de compte : il ne stocke rien d'un visiteur côté serveur. Ces tests le vérifient,
+# pour qu'un futur ajout (étage 4 : compte facultatif) ne puisse pas l'oublier sans casser un test.
+
+def test_aucune_route_ne_designe_une_donnee_de_visiteur():
+    """Pas de route /api/…/{id} : aucune donnée de visiteur n'est rangée côté serveur ni consultable
+    par identifiant. Le jour où il y en aura (comptes), il faudra des tests « A ne voit pas les
+    données de B » avant de retirer cette garde."""
+    from app.main import app
+    chemins = [r.path for r in app.routes if getattr(r, "path", "").startswith("/api")]
+    assert chemins and not [c for c in chemins if "{" in c], chemins
+
+
+def test_rien_n_est_ecrit_sur_le_disque_pendant_un_parcours(client, tmp_path, monkeypatch):
+    """Un parcours complet n'écrit aucun fichier : ni réponses, ni résultat, ni journal de visite."""
+    import builtins
+    ecritures = []
+    vrai_open = builtins.open
+
+    def espion(fichier, mode="r", *a, **k):
+        if any(m in mode for m in "wax+"):
+            ecritures.append(str(fichier))
+        return vrai_open(fichier, mode, *a, **k)
+
+    monkeypatch.setattr(builtins, "open", espion)
+    from test_api import demande
+    assert client.post("/api/resultat", json=demande(job_voulu="agent immo")).status_code == 200
+    assert client.post("/api/redaction", json=demande()).status_code in (200, 503)
+    assert ecritures == []
+
+
+def test_production_masque_la_documentation_de_l_api():
+    import subprocess, sys
+    code = "import app.main as m; print(m.app.docs_url, m.app.openapi_url)"
+    sortie = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, cwd=".",
+                            env={**__import__("os").environ, "PRODUCTION": "1"}).stdout.split()
+    assert sortie[-2:] == ["None", "None"]

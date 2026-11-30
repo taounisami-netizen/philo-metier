@@ -565,12 +565,6 @@ function VoieAcces({ acces }: { acces: Acces | null }) {
   );
 }
 
-// La première phrase seulement : le reste attend dans « En savoir plus ».
-function premierePhrase(t: string): string {
-  const m = t.match(/^.+?[.!?…](?=\s|$)/);
-  return m ? m[0] : t;
-}
-
 function CarteMetier({
   etiquette,
   metier,
@@ -582,17 +576,14 @@ function CarteMetier({
   texte: string;
   principale?: boolean;
 }) {
-  const resume = premierePhrase(texte);
-  const reste = texte.slice(resume.length).trim();
   return (
     <article className={principale ? "carte-metier principale" : "carte-metier"}>
       <p className="etiquette">{etiquette}</p>
       <h3>{metier.titre}</h3>
-      <p className="resume">{resume}</p>
+      <p className="resume">{texte}</p>
       <Faits acces={metier.acces} />
       <details className="plus">
-        <summary>En savoir plus</summary>
-        {reste && <p>{reste}</p>}
+        <summary>Comment y accéder</summary>
         <VoieAcces acces={metier.acces} />
         <Liens liens={metier.liens} />
       </details>
@@ -655,6 +646,14 @@ function PageResultat({
               : `, avec une forte part ${secondaire}`
             : ""}
         </p>
+        {resultat.description_profil && (
+          <p className="philosophie">
+            {resultat.description_profil}
+            {resultat.philosophes.length > 0 && (
+              <span className="douce"> Comme {resultat.philosophes.join(", ").replace(/, ([^,]*)$/, " et $1")}.</span>
+            )}
+          </p>
+        )}
         {etatRedaction === "attente" && (
           <p className="en-cours douce petite" role="status">
             Le site rédige tes explications : elles arrivent d'ici une trentaine de secondes.
@@ -779,8 +778,8 @@ function PageResultat({
         </section>
 
         {resultat.echos.length > 0 && (
-          <details className="bloc plus">
-            <summary>Les philosophes qui te ressemblent</summary>
+          <section className="bloc">
+            <h2>Ce que tes réponses disent de toi</h2>
             <ul className="echos">
               {resultat.echos.map((e) => (
                 <li key={e.idee}>
@@ -788,7 +787,7 @@ function PageResultat({
                 </li>
               ))}
             </ul>
-          </details>
+          </section>
         )}
 
         <button type="button" className="bouton" onClick={recommencer}>

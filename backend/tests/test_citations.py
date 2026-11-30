@@ -52,3 +52,12 @@ def test_seneque_sans_numeros_de_paragraphe():
 
 def test_platon_sans_pagination():
     assert nettoyer_passage("[372a] Je ne le vois pas, Socrate.") == "Je ne le vois pas, Socrate."
+
+
+def test_textes_de_secours_philosophiques_et_bien_accordes():
+    from app.generation import esprit
+    from app.scoring import charger_grille
+    profils = {p.id: p for p in charger_grille().profils}
+    assert esprit(profils["stoique"]).startswith("Le stoïque distingue") and "d'Épictète et de Marc Aurèle" in esprit(profils["stoique"])
+    assert esprit(profils["epicurien"], part=True).startswith("Ta part de l'épicurien :")
+    assert "de Montaigne" in esprit(profils["sceptique"]) and "d'Hume" not in esprit(profils["sceptique"])

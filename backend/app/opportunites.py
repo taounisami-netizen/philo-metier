@@ -19,6 +19,7 @@ Classement, le même pour tout le monde et affiché sur le site :
 from __future__ import annotations
 
 import asyncio
+import re
 import math
 import os
 import threading
@@ -227,8 +228,8 @@ def offre_depuis(brut: dict, lat: float, lon: float) -> Offre | None:
     publiee = _date(_get(brut, "offer", "publication", "creation"))
     partenaire = _texte(_get(brut, "identifier", "partner_label"), 60)
     return Offre(
-        titre=titre, entreprise=entreprise,
-        ville=_ville(_get(lieu, "address")),
+        titre=casse(titre), entreprise=casse(entreprise),
+        ville=casse(_ville(_get(lieu, "address"))),
         distance_km=round(distance_km(lat, lon, *position), 1) if position else None,
         contrat=" · ".join(morceaux), diplome=diplome,
         publiee_le=publiee.isoformat() if publiee else None,
@@ -242,6 +243,39 @@ def offre_depuis(brut: dict, lat: float, lon: float) -> Offre | None:
     )
 
 
+PETITS_MOTS = {"de", "des", "du", "la", "le", "les", "et", "en", "à", "a", "au", "aux", "sur", "pour", "d", "l"}
+
+
+def casse(t: str | None) -> str | None:
+    """« LYCEE DES METIERS DE L'INDUSTRIE » → « Lycee des Metiers de l'Industrie » : les bases publiques
+    écrivent souvent tout en majuscules, ce qui crie et se lit mal. Les sigles courts (CFA, BTS, IP) restent."""
+    if not t:
+        return t
+    lettres = [c for c in t if c.isalpha()]
+    if len(lettres) < 4 or sum(c.isupper() for c in lettres) / len(lettres) < 0.8:
+        return t
+
+    def mot(m: str, premier: bool) -> str:
+        bas, coeur = m.lower(), m.strip("()[],.;:")
+        if bas in PETITS_MOTS:
+            return bas.capitalize() if premier else bas
+        if len(coeur) <= 3 and coeur.isalpha():
+            return m  # sigle : CFA, BTS, IP, (TP)
+        if bas[:2] in ("d'", "l'"):
+            debut = bas[:2].capitalize() if premier else bas[:2]
+            return debut + bas[2:3].upper() + bas[3:]
+        return bas[:1].upper() + bas[1:]
+
+    sortie, premier = [], True
+    for m in re.split(r"(\s+|-)", t):
+        if m.strip() and m != "-":
+            sortie.append(mot(m, premier))
+            premier = False
+        else:
+            sortie.append(m)
+    return "".join(sortie)
+
+
 def recruteur_depuis(brut: dict, lat: float, lon: float) -> Recruteur | None:
     lieu = _get(brut, "workplace", "location") or {}
     nom = (_texte(_get(brut, "workplace", "brand")) or _texte(_get(brut, "workplace", "name"))
@@ -250,8 +284,10 @@ def recruteur_depuis(brut: dict, lat: float, lon: float) -> Recruteur | None:
         return None
     position = _coord(lieu.get("geopoint"))
     taille = _texte(_get(brut, "workplace", "size"), 20)
+    if taille and re.fullmatch(r"0+\s*-\s*0+", taille):
+        taille = None  # « 0-0 » : effectif inconnu
     return Recruteur(
-        nom=nom, ville=_ville(_get(lieu, "address")),
+        nom=casse(nom), ville=casse(_ville(_get(lieu, "address"))),
         distance_km=round(distance_km(lat, lon, *position), 1) if position else None,
         secteur=_texte(_get(brut, "workplace", "domain", "naf", "label"), 80),
         taille=f"{taille} salariés" if taille and any(c.isdigit() for c in taille) else None,
@@ -283,8 +319,8 @@ def formation_depuis(brut: dict, lat: float, lon: float, aujourd_hui: date) -> F
     sessions = sorted(d for s in _get(brut, "sessions", defaut=[]) if (d := _date(_get(s, "debut"))) and d >= aujourd_hui)
     duree = _get(brut, "modalite", "duree_indicative")
     return Formation(
-        intitule=intitule, organisme=organisme or "Organisme non précisé",
-        ville=_texte(_get(brut, "lieu", "adresse", "commune", "nom"), 60) or "Lieu non précisé",
+        intitule=casse(intitule), organisme=casse(organisme) or "Organisme non précisé",
+        ville=casse(_texte(_get(brut, "lieu", "adresse", "commune", "nom"), 60)) or "Lieu non précisé",
         distance_km=round(distance_km(lat, lon, *position), 1) if position else None,
         duree=(f"{duree} an" + ("s" if duree > 1 else "")) if isinstance(duree, (int, float)) and 0 < duree <= 6 else None,
         prochaine_session=sessions[0].isoformat() if sessions else None,

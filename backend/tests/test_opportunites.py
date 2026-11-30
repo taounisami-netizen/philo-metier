@@ -218,3 +218,15 @@ def test_des_entreprises_qui_recrutent_suffisent_a_ne_pas_elargir():
     demande = DemandeOpportunites(metiers=["boulanger"], latitude=NANTERRE[0], longitude=NANTERRE[1], rayon_km=30)
     m = lancer(service(api).rechercher(demande, METIERS)).metiers[0]
     assert m.rayon_km == 30 and m.message is None and m.recruteurs[0].secteur == "Agences immobilières"
+
+
+def test_majuscules_adoucies_sigles_gardes():
+    from app.opportunites import casse
+    assert casse("LYCEE DES METIERS DE L'INDUSTRIE") == "Lycee des Metiers de l'Industrie"
+    assert casse("TECHNICIEN RESEAUX IP (TP)") == "Technicien Reseaux IP (TP)"
+    assert casse("bac pro cybersécurité") == "bac pro cybersécurité"  # déjà lisible : inchangé
+    r = recruteur("ATLAS TRAVAUX", 48.9, 2.2)
+    r["workplace"]["size"] = "0-0"
+    from app.opportunites import recruteur_depuis
+    rec = recruteur_depuis(r, 48.9, 2.2)
+    assert rec.nom == "Atlas Travaux" and rec.taille is None

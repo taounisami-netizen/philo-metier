@@ -372,3 +372,6 @@ details.plus > p { font-size: 0.95rem; }
 .page-large .opportunites { margin-top: 2.5rem; }
 .page-large .opportunites > h2 { font-size: 1.6rem; font-weight: 300; color: var(--encre); margin-bottom: 0.75rem; }
 .page-large .problematique { margin-top: 2.5rem; }
+
+.colonne-profil .philosophie { font-size: 1rem; line-height: 1.55; margin: 0.25rem 0 0; }
+.colonne-suite .echos li { font-size: 0.95rem; margin-bottom: 0.6rem; }

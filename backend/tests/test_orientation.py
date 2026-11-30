@@ -276,14 +276,28 @@ from app.generation import texte_job_voulu  # noqa: E402
     ("faire des jeux vidéo", "game-designer"),
     ("chef de projet informatique", "chef-de-projet"),
     ("Volontaire international en entreprise", "volontaire-vie"),
+    ("infirmière", "infirmier"),
+    ("coiffeuse", "coiffeur"),
+    ("je veux être policière", "policier"),
+    ("police scientifique", "technicien-police-scientifique"),
+    ("kiné", "kinesitherapeute"),
+    ("mécanicien auto", "mecanicien-auto"),
+    ("hôtesse de l'air", "steward"),
+    ("banquier", "conseiller-bancaire"),
+    ("peintre en bâtiment", "peintre-batiment"),
+    ("comptable", "comptable"),
+    ("pharmacien", "pharmacien"),
+    ("dentiste", "dentiste"),
+    ("pâtissière", "patissier"),
 ])
 def test_metier_vise_reconnu_par_son_nom(texte, attendu):
     vise = Orientation(METIERS).trouver_vise(texte)
     assert vise.par == "nom" and vise.metier.id == attendu
 
 
-@pytest.mark.parametrize("texte", ["prof d'anglais", "infirmière", "astronaute", "coiffeuse", "comptable",
-                                   "je veux changer de vie", "designer d'intérieur"])
+@pytest.mark.parametrize("texte", ["prof d'anglais", "astronaute", "électricien de marine marchande et pêcheur",
+                                   "je veux changer de vie", "designer d'intérieur", "notaire", "armée de l'air",
+                                   "réparer des voitures"])
 def test_metier_vise_absent_n_est_pas_force(texte):
     # Sans modèle de sens : seul le nom compte, et ces métiers ne sont pas dans la liste.
     vise = Orientation(METIERS).trouver_vise(texte)
@@ -313,12 +327,14 @@ class EncodeurSynonyme:
         return self.base.encoder([t.replace("toubib", "Médecin") for t in textes])
 
 
-def test_metier_vise_reconnu_par_le_sens_quand_c_est_net():
+def test_le_sens_seul_ne_fait_que_proposer_des_metiers_proches():
+    """Le sens confond pharmacien et préparateur : il propose, il ne décide pas."""
     o = Orientation(METIERS, encodeur=EncodeurSynonyme())
     vise = o.trouver_vise("toubib")
-    assert vise.par == "sens" and vise.metier.id in {"medecin", "medecin-urgentiste"}
-    flou = o.trouver_vise("quelque chose de vague")
-    assert flou.metier is None and len(flou.proches) <= NB_PROCHES
+    assert vise.metier is None
+    assert {m.id for m in vise.proches} & {"medecin", "medecin-urgentiste"}
+    assert len(vise.proches) <= NB_PROCHES
+    assert o.trouver_vise("quelque chose de vague").proches == []
 
 
 def test_metier_vise_montre_meme_s_il_depasse_les_moyens():

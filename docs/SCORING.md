@@ -84,8 +84,9 @@ chaque profil reste entre 12 % et 17 %.
 ## Orientation : du profil au métier
 
 Le métier n'est pas choisi par l'IA : il sort d'un calcul, dans `backend/app/orientation.py`,
-à partir du tableau `backend/app/grille/metiers.json` (103 métiers, au moins 8 par profil,
-dont 14 métiers accessibles sans études, 22 métiers rares ou artisanaux et 8 métiers qui s'exercent à l'étranger).
+à partir du tableau `backend/app/grille/metiers.json` (127 métiers, au moins 8 par profil,
+dont 14 métiers accessibles sans études, 22 métiers rares ou artisanaux, 8 métiers qui s'exercent à l'étranger et 24 métiers parmi
+les plus recherchés : infirmier, coiffeur, plombier, policier, commercial, kiné, pharmacien…).
 
 **1. Le tableau.** Chaque métier est relié à 1 à 3 profils avec un poids $w_p$ (1 pour son
 profil principal, 0,3 à 0,6 pour les autres), et a une ou plusieurs **voies d'accès** :
@@ -146,7 +147,7 @@ parmi ceux qu'une voie rend accessibles avec ses moyens (à défaut, le mieux no
 
 **7. Le métier visé.** Si l'utilisateur écrit le métier qu'il veut faire, le site cherche à le
 reconnaître dans le tableau, puis l'affiche **en premier**, avant les métiers tirés du profil
-(`trouver_vise` dans `orientation.py`).
+(`trouver_vise` dans `orientation.py`). Les essais ont été faits sur plus de 70 formulations réelles.
 
 - *Par son nom.* On compare le texte (sans accents ni majuscules) au titre du métier et à ses
   `alias`, écrits à la main dans `metiers.json` (« agent immo » → négociateur immobilier,
@@ -156,10 +157,11 @@ reconnaître dans le tableau, puis l'affiche **en premier**, avant les métiers 
   des écoles »). Le nom le plus long gagne. Un test vérifie qu'aucun alias ne désigne deux
   métiers. Les alias ne contiennent que des synonymes stricts : « infirmière » n'est **pas** un
   alias d'aide-soignant, car c'est un autre métier, avec un autre diplôme.
-- *Par le sens*, à défaut. Le modèle d'embeddings compare le texte aux 103 métiers. On ne
-  retient le meilleur que si c'est net : similarité ≥ 0,865 **et** au moins 3,8 écarts-types
-  au-dessus de la moyenne. Seuils mesurés sur 30 formulations réelles : en dessous, le sens
-  seul confond (« infirmière » → médecin, « coiffeuse » → photographe).
+- *Jamais par le sens seul.* Le modèle d'embeddings confond deux métiers du même domaine qui
+  n'ont pas le même niveau d'études : sur le vrai modèle, « pharmacien » ressort préparateur en
+  pharmacie (similarité 0,897), « dentiste » ressort prothésiste dentaire (0,881). Afficher ça
+  comme « le métier que tu vises » serait faux. Le sens sert donc seulement à citer des
+  métiers proches, présentés comme tels.
 - *Non reconnu.* La page le dit : « … n'est pas encore dans notre liste de métiers », et cite
   au plus 2 métiers proches (similarité ≥ 0,855 et 3 écarts-types : en dessous, on lisait
   « plombier » → moniteur de plongée), sinon renvoie vers

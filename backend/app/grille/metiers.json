@@ -3569,6 +3569,885 @@
     }
    ],
    "romes": []
+  },
+  {
+   "id": "infirmier",
+   "titre": "Infirmier",
+   "alias": [
+    "infirmière",
+    "infirmier diplômé d'état",
+    "ide"
+   ],
+   "profils": {
+    "moraliste": 1,
+    "stoique": 0.4
+   },
+   "description": "Soigne les patients à l'hôpital, en clinique ou à domicile : soins, traitements, surveillance, et beaucoup d'écoute.",
+   "voies": [
+    {
+     "nom": "Diplôme d'État d'infirmier en institut de formation (IFSI), accès par Parcoursup",
+     "niveau_requis": "bac",
+     "duree_mois": 36,
+     "cout": "moins_1000",
+     "rythme": "temps_plein"
+    },
+    {
+     "nom": "Même diplôme par la formation professionnelle continue, après 3 ans de travail (souvent financé par l'employeur, en restant payé)",
+     "niveau_requis": "sans",
+     "duree_mois": 36,
+     "cout": "finance",
+     "rythme": "temps_plein"
+    }
+   ],
+   "liens": [
+    {
+     "titre": "Fiche ONISEP : infirmier",
+     "url": "https://www.onisep.fr/http/redirection/metier/slug/MET.38"
+    }
+   ],
+   "romes": [
+    "J1506"
+   ]
+  },
+  {
+   "id": "coiffeur",
+   "titre": "Coiffeur",
+   "alias": [
+    "coiffeuse",
+    "coiffure",
+    "barbier",
+    "barbière"
+   ],
+   "profils": {
+    "createur": 1,
+    "epicurien": 0.6
+   },
+   "description": "Coupe, colore et coiffe, conseille chaque client selon son visage et ses envies, et tient le salon.",
+   "voies": [
+    {
+     "nom": "CAP métiers de la coiffure en alternance",
+     "niveau_requis": "sans",
+     "duree_mois": 24,
+     "cout": "finance",
+     "rythme": "alternance"
+    },
+    {
+     "nom": "CAP coiffure en un an pour adultes (GRETA, souvent financé)",
+     "niveau_requis": "sans",
+     "duree_mois": 12,
+     "cout": "finance",
+     "rythme": "temps_plein"
+    }
+   ],
+   "liens": [
+    {
+     "titre": "Fiche ONISEP : coiffeur",
+     "url": "https://www.onisep.fr/http/redirection/metier/slug/MET.39"
+    }
+   ],
+   "romes": [
+    "D1202"
+   ]
+  },
+  {
+   "id": "plombier",
+   "titre": "Plombier",
+   "alias": [
+    "plombière",
+    "plomberie",
+    "chauffagiste"
+   ],
+   "profils": {
+    "batisseur": 1,
+    "stoique": 0.3
+   },
+   "description": "Installe et répare l'eau, le chauffage et les sanitaires, sur chantier ou en dépannage chez les particuliers.",
+   "voies": [
+    {
+     "nom": "CAP monteur en installations sanitaires en alternance",
+     "niveau_requis": "sans",
+     "duree_mois": 24,
+     "cout": "finance",
+     "rythme": "alternance"
+    },
+    {
+     "nom": "Titre professionnel d'installateur thermique et sanitaire pour adultes (souvent financé)",
+     "niveau_requis": "sans",
+     "duree_mois": 8,
+     "cout": "finance",
+     "rythme": "temps_plein"
+    }
+   ],
+   "liens": [
+    {
+     "titre": "Fiche ONISEP : plombier",
+     "url": "https://www.onisep.fr/http/redirection/metier/slug/MET.266"
+    }
+   ],
+   "romes": [
+    "F1603"
+   ]
+  },
+  {
+   "id": "kinesitherapeute",
+   "titre": "Masseur-kinésithérapeute",
+   "alias": [
+    "kiné",
+    "kinésithérapeute",
+    "kinésithérapie",
+    "kiné du sport"
+   ],
+   "profils": {
+    "moraliste": 1,
+    "epicurien": 0.4
+   },
+   "description": "Rééduque les corps blessés ou fatigués par le geste et l'exercice, au cabinet, à l'hôpital ou auprès de sportifs.",
+   "voies": [
+    {
+     "nom": "1 an d'université (PASS, L.AS ou STAPS) puis 4 ans en institut public (diplôme d'État)",
+     "niveau_requis": "bac",
+     "duree_mois": 60,
+     "cout": "1000_5000",
+     "rythme": "temps_plein"
+    },
+    {
+     "nom": "Même parcours en institut privé (frais élevés, souvent plus de 5 000 € par an)",
+     "niveau_requis": "bac",
+     "duree_mois": 60,
+     "cout": "plus_5000",
+     "rythme": "temps_plein"
+    }
+   ],
+   "liens": [
+    {
+     "titre": "Fiche ONISEP : masseur-kinésithérapeute",
+     "url": "https://www.onisep.fr/http/redirection/metier/slug/MET.29"
+    }
+   ],
+   "romes": [
+    "J1404"
+   ]
+  },
+  {
+   "id": "comptable",
+   "titre": "Comptable",
+   "alias": [
+    "comptabilité",
+    "aide-comptable",
+    "gestionnaire comptable",
+    "assistant comptable"
+   ],
+   "profils": {
+    "sceptique": 1,
+    "stoique": 0.4
+   },
+   "description": "Tient et vérifie les comptes d'une entreprise : factures, paie, déclarations, bilans, sans laisser passer une erreur.",
+   "voies": [
+    {
+     "nom": "BTS comptabilité et gestion en alternance",
+     "niveau_requis": "bac",
+     "duree_mois": 24,
+     "cout": "finance",
+     "rythme": "alternance"
+    },
+    {
+     "nom": "Titre professionnel de gestionnaire comptable et fiscal pour adultes (souvent financé)",
+     "niveau_requis": "bac",
+     "duree_mois": 9,
+     "cout": "finance",
+     "rythme": "temps_plein"
+    }
+   ],
+   "liens": [
+    {
+     "titre": "Fiche ONISEP : comptable",
+     "url": "https://www.onisep.fr/http/redirection/metier/slug/MET.11"
+    }
+   ],
+   "romes": [
+    "M1203"
+   ]
+  },
+  {
+   "id": "policier",
+   "titre": "Policier (gardien de la paix)",
+   "alias": [
+    "policière",
+    "police",
+    "police nationale",
+    "gardien de la paix",
+    "gardienne de la paix",
+    "flic",
+    "policier adjoint"
+   ],
+   "profils": {
+    "moraliste": 1,
+    "stoique": 0.5
+   },
+   "description": "Protège les personnes et fait respecter la loi : patrouilles, interventions, accueil des victimes, enquêtes de proximité.",
+   "voies": [
+    {
+     "nom": "Concours de gardien de la paix, puis environ 12 mois d'école rémunérée",
+     "niveau_requis": "bac",
+     "duree_mois": 12,
+     "cout": "finance",
+     "rythme": "en_poste"
+    },
+    {
+     "nom": "Policier adjoint, sans diplôme ni concours (18 à 30 ans) : formation rémunérée de quelques mois, puis concours interne possible",
+     "niveau_requis": "sans",
+     "duree_mois": 3,
+     "cout": "finance",
+     "rythme": "en_poste"
+    }
+   ],
+   "liens": [
+    {
+     "titre": "Fiche ONISEP : gardien de la paix",
+     "url": "https://www.onisep.fr/http/redirection/metier/slug/MET.336"
+    }
+   ],
+   "romes": []
+  },
+  {
+   "id": "commercial",
+   "titre": "Commercial",
+   "alias": [
+    "commerciale",
+    "commercial terrain",
+    "technico-commercial",
+    "business developer",
+    "chargé d'affaires",
+    "chargée d'affaires",
+    "commercial b2b"
+   ],
+   "profils": {
+    "epicurien": 1,
+    "batisseur": 0.4
+   },
+   "description": "Trouve des clients, les rencontre, négocie et signe des contrats ; payé en partie selon ses résultats.",
+   "voies": [
+    {
+     "nom": "Embauche directe comme commercial débutant, formé par l'entreprise",
+     "niveau_requis": "sans",
+     "duree_mois": 3,
+     "cout": "finance",
+     "rythme": "en_poste"
+    },
+    {
+     "nom": "BTS négociation et digitalisation de la relation client (NDRC) en alternance",
+     "niveau_requis": "bac",
+     "duree_mois": 24,
+     "cout": "finance",
+     "rythme": "alternance"
+    }
+   ],
+   "liens": [
+    {
+     "titre": "Fiche ONISEP : commercial itinérant",
+     "url": "https://www.onisep.fr/http/redirection/metier/slug/MET.8011"
+    }
+   ],
+   "romes": [
+    "D1402"
+   ]
+  },
+  {
+   "id": "veterinaire",
+   "titre": "Vétérinaire",
+   "alias": [
+    "véto",
+    "vétérinaire équin",
+    "soigner les animaux"
+   ],
+   "profils": {
+    "moraliste": 1,
+    "sceptique": 0.4
+   },
+   "description": "Soigne les animaux de compagnie, d'élevage ou de sport : diagnostic, chirurgie, conseils aux propriétaires.",
+   "voies": [
+    {
+     "nom": "École nationale vétérinaire : accès après le bac sur Parcoursup ou après 2 ans de prépa, 6 ans d'études au total",
+     "niveau_requis": "bac",
+     "duree_mois": 72,
+     "cout": "plus_5000",
+     "rythme": "temps_plein"
+    }
+   ],
+   "liens": [
+    {
+     "titre": "Fiche ONISEP : vétérinaire",
+     "url": "https://www.onisep.fr/http/redirection/metier/slug/MET.171"
+    }
+   ],
+   "romes": []
+  },
+  {
+   "id": "estheticienne",
+   "titre": "Esthéticienne",
+   "alias": [
+    "esthéticien",
+    "esthétique",
+    "institut de beauté",
+    "prothésiste ongulaire"
+   ],
+   "profils": {
+    "epicurien": 1,
+    "createur": 0.4
+   },
+   "description": "Prend soin de la peau, du visage et du corps en institut ou en spa : soins, épilation, maquillage, conseils.",
+   "voies": [
+    {
+     "nom": "CAP esthétique, cosmétique, parfumerie en alternance",
+     "niveau_requis": "sans",
+     "duree_mois": 24,
+     "cout": "finance",
+     "rythme": "alternance"
+    },
+    {
+     "nom": "CAP esthétique en un an pour adultes (GRETA, souvent financé)",
+     "niveau_requis": "sans",
+     "duree_mois": 12,
+     "cout": "finance",
+     "rythme": "temps_plein"
+    }
+   ],
+   "liens": [
+    {
+     "titre": "Fiche ONISEP : esthéticien-cosméticien",
+     "url": "https://www.onisep.fr/http/redirection/metier/slug/MET.448"
+    }
+   ],
+   "romes": [
+    "D1208"
+   ]
+  },
+  {
+   "id": "macon",
+   "titre": "Maçon",
+   "alias": [
+    "maçonne",
+    "maçonnerie",
+    "ouvrier du bâtiment"
+   ],
+   "profils": {
+    "batisseur": 1,
+    "stoique": 0.5
+   },
+   "description": "Monte les murs, coule les dalles et les fondations : il construit le gros œuvre des maisons et des immeubles.",
+   "voies": [
+    {
+     "nom": "CAP maçon en alternance",
+     "niveau_requis": "sans",
+     "duree_mois": 24,
+     "cout": "finance",
+     "rythme": "alternance"
+    },
+    {
+     "nom": "Titre professionnel de maçon pour adultes (souvent financé)",
+     "niveau_requis": "sans",
+     "duree_mois": 7,
+     "cout": "finance",
+     "rythme": "temps_plein"
+    }
+   ],
+   "liens": [
+    {
+     "titre": "Fiche ONISEP : maçon",
+     "url": "https://www.onisep.fr/http/redirection/metier/slug/MET.94"
+    }
+   ],
+   "romes": [
+    "F1703"
+   ]
+  },
+  {
+   "id": "militaire",
+   "titre": "Militaire (armée de Terre)",
+   "alias": [
+    "soldat",
+    "armée de terre",
+    "militaire du rang",
+    "engagé volontaire",
+    "légionnaire"
+   ],
+   "profils": {
+    "stoique": 1,
+    "moraliste": 0.5
+   },
+   "description": "Sert dans une unité de l'armée : entraînement, missions en France et à l'étranger, vie de groupe et discipline.",
+   "voies": [
+    {
+     "nom": "Engagement dans l'armée de Terre (17 à 32 ans, sans diplôme), formation initiale rémunérée",
+     "niveau_requis": "sans",
+     "duree_mois": 3,
+     "cout": "finance",
+     "rythme": "en_poste"
+    }
+   ],
+   "liens": [
+    {
+     "titre": "Fiche ONISEP : militaire du rang de l'armée de terre",
+     "url": "https://www.onisep.fr/http/redirection/metier/slug/MET.689"
+    }
+   ],
+   "romes": []
+  },
+  {
+   "id": "sage-femme",
+   "titre": "Sage-femme",
+   "alias": [
+    "maïeuticien",
+    "maïeuticienne",
+    "sage femme"
+   ],
+   "profils": {
+    "moraliste": 1,
+    "contemplatif": 0.3
+   },
+   "description": "Suit les grossesses, accompagne les accouchements et veille sur la mère et le nouveau-né.",
+   "voies": [
+    {
+     "nom": "1 an d'université (PASS ou L.AS) puis 5 ans en école de sages-femmes (diplôme d'État)",
+     "niveau_requis": "bac",
+     "duree_mois": 72,
+     "cout": "moins_1000",
+     "rythme": "temps_plein"
+    }
+   ],
+   "liens": [
+    {
+     "titre": "Fiche ONISEP : maïeuticien",
+     "url": "https://www.onisep.fr/http/redirection/metier/slug/MET.787"
+    }
+   ],
+   "romes": []
+  },
+  {
+   "id": "conseiller-bancaire",
+   "titre": "Conseiller bancaire",
+   "alias": [
+    "conseillère bancaire",
+    "banquier",
+    "banquière",
+    "banque",
+    "conseiller clientèle banque",
+    "chargé de clientèle banque"
+   ],
+   "profils": {
+    "epicurien": 1,
+    "sceptique": 0.4
+   },
+   "description": "Conseille les clients d'une agence sur leurs comptes, leurs crédits et leur épargne, et développe son portefeuille.",
+   "voies": [
+    {
+     "nom": "BTS banque, conseiller de clientèle en alternance",
+     "niveau_requis": "bac",
+     "duree_mois": 24,
+     "cout": "finance",
+     "rythme": "alternance"
+    }
+   ],
+   "liens": [
+    {
+     "titre": "Fiche ONISEP : chargé de clientèle banque",
+     "url": "https://www.onisep.fr/http/redirection/metier/slug/MET.671"
+    }
+   ],
+   "romes": [
+    "C1206"
+   ]
+  },
+  {
+   "id": "boucher",
+   "titre": "Boucher",
+   "alias": [
+    "bouchère",
+    "boucherie"
+   ],
+   "profils": {
+    "batisseur": 1,
+    "epicurien": 0.5
+   },
+   "description": "Découpe, prépare et vend la viande, conseille les clients sur les morceaux et la cuisson.",
+   "voies": [
+    {
+     "nom": "CAP boucher en alternance",
+     "niveau_requis": "sans",
+     "duree_mois": 24,
+     "cout": "finance",
+     "rythme": "alternance"
+    },
+    {
+     "nom": "Embauche en grande surface ou en boucherie, formé sur place (souvent avec un certificat de qualification)",
+     "niveau_requis": "sans",
+     "duree_mois": 6,
+     "cout": "finance",
+     "rythme": "en_poste"
+    }
+   ],
+   "liens": [
+    {
+     "titre": "Fiche ONISEP : boucher",
+     "url": "https://www.onisep.fr/http/redirection/metier/slug/MET.268"
+    }
+   ],
+   "romes": [
+    "D1101"
+   ]
+  },
+  {
+   "id": "fleuriste",
+   "titre": "Fleuriste",
+   "alias": [
+    "fleuriste événementiel",
+    "art floral"
+   ],
+   "profils": {
+    "createur": 1,
+    "epicurien": 0.5
+   },
+   "description": "Compose bouquets et décors floraux, choisit les fleurs selon les saisons et conseille pour chaque occasion.",
+   "voies": [
+    {
+     "nom": "CAP fleuriste en alternance",
+     "niveau_requis": "sans",
+     "duree_mois": 24,
+     "cout": "finance",
+     "rythme": "alternance"
+    },
+    {
+     "nom": "CAP fleuriste en un an pour adultes (souvent financé)",
+     "niveau_requis": "sans",
+     "duree_mois": 12,
+     "cout": "finance",
+     "rythme": "temps_plein"
+    }
+   ],
+   "liens": [
+    {
+     "titre": "Fiche ONISEP : fleuriste",
+     "url": "https://www.onisep.fr/http/redirection/metier/slug/MET.18"
+    }
+   ],
+   "romes": [
+    "D1209"
+   ]
+  },
+  {
+   "id": "steward",
+   "titre": "Steward ou hôtesse de l'air",
+   "alias": [
+    "hôtesse de l'air",
+    "steward",
+    "hôtesse",
+    "pnc",
+    "personnel navigant commercial",
+    "personnel navigant"
+   ],
+   "profils": {
+    "epicurien": 1,
+    "stoique": 0.4
+   },
+   "description": "Accueille les passagers à bord, veille à leur sécurité pendant le vol et assure le service, sur des horaires décalés.",
+   "voies": [
+    {
+     "nom": "Certificat de membre d'équipage de cabine (CCA) en école agréée, puis embauche par une compagnie",
+     "niveau_requis": "bac",
+     "duree_mois": 3,
+     "cout": "1000_5000",
+     "rythme": "temps_plein"
+    }
+   ],
+   "liens": [
+    {
+     "titre": "Fiche ONISEP : steward",
+     "url": "https://www.onisep.fr/http/redirection/metier/slug/MET.772"
+    }
+   ],
+   "romes": [
+    "N2101"
+   ]
+  },
+  {
+   "id": "mecanicien-auto",
+   "titre": "Mécanicien automobile",
+   "alias": [
+    "mécanicien",
+    "mécanicienne",
+    "mécanicien auto",
+    "mécano",
+    "garagiste"
+   ],
+   "profils": {
+    "batisseur": 1,
+    "sceptique": 0.3
+   },
+   "description": "Diagnostique et répare les voitures au garage : moteur, freins, électronique, entretien courant.",
+   "voies": [
+    {
+     "nom": "CAP maintenance des véhicules en alternance",
+     "niveau_requis": "sans",
+     "duree_mois": 24,
+     "cout": "finance",
+     "rythme": "alternance"
+    },
+    {
+     "nom": "Titre professionnel de mécanicien automobile pour adultes (souvent financé)",
+     "niveau_requis": "sans",
+     "duree_mois": 8,
+     "cout": "finance",
+     "rythme": "temps_plein"
+    }
+   ],
+   "liens": [
+    {
+     "titre": "Fiche ONISEP : technicien automobile",
+     "url": "https://www.onisep.fr/http/redirection/metier/slug/MET.664"
+    }
+   ],
+   "romes": [
+    "I1604"
+   ]
+  },
+  {
+   "id": "auxiliaire-puericulture",
+   "titre": "Auxiliaire de puériculture",
+   "alias": [
+    "auxiliaire de puériculture",
+    "crèche",
+    "travailler en crèche"
+   ],
+   "profils": {
+    "moraliste": 1,
+    "epicurien": 0.3
+   },
+   "description": "S'occupe des tout-petits en crèche, en maternité ou à l'hôpital : soins, repas, éveil et rassurance des parents.",
+   "voies": [
+    {
+     "nom": "Diplôme d'État d'auxiliaire de puériculture (sans diplôme requis, sélection sur dossier et entretien)",
+     "niveau_requis": "sans",
+     "duree_mois": 12,
+     "cout": "finance",
+     "rythme": "temps_plein"
+    },
+    {
+     "nom": "Même diplôme en apprentissage",
+     "niveau_requis": "sans",
+     "duree_mois": 18,
+     "cout": "finance",
+     "rythme": "alternance"
+    }
+   ],
+   "liens": [
+    {
+     "titre": "Fiche ONISEP : auxiliaire de puériculture",
+     "url": "https://www.onisep.fr/http/redirection/metier/slug/MET.415"
+    }
+   ],
+   "romes": [
+    "J1304"
+   ]
+  },
+  {
+   "id": "preparateur-pharmacie",
+   "titre": "Préparateur en pharmacie",
+   "alias": [
+    "préparatrice en pharmacie",
+    "technicien en pharmacie"
+   ],
+   "profils": {
+    "sceptique": 1,
+    "moraliste": 0.5
+   },
+   "description": "Prépare et délivre les médicaments en officine sous le contrôle du pharmacien, et conseille les patients.",
+   "voies": [
+    {
+     "nom": "Diplôme d'études universitaires de technicien en pharmacie (DEUST) en alternance",
+     "niveau_requis": "bac",
+     "duree_mois": 36,
+     "cout": "finance",
+     "rythme": "alternance"
+    }
+   ],
+   "liens": [
+    {
+     "titre": "Fiche ONISEP : préparateur en pharmacie",
+     "url": "https://www.onisep.fr/http/redirection/metier/slug/MET.868"
+    }
+   ],
+   "romes": [
+    "J1307"
+   ]
+  },
+  {
+   "id": "peintre-batiment",
+   "titre": "Peintre en bâtiment",
+   "alias": [
+    "peintre bâtiment",
+    "peintre décorateur",
+    "peinture en bâtiment"
+   ],
+   "profils": {
+    "batisseur": 1,
+    "createur": 0.6
+   },
+   "description": "Prépare les murs et pose peintures, enduits et revêtements, avec le souci du détail et des finitions.",
+   "voies": [
+    {
+     "nom": "CAP peintre applicateur de revêtements en alternance",
+     "niveau_requis": "sans",
+     "duree_mois": 24,
+     "cout": "finance",
+     "rythme": "alternance"
+    },
+    {
+     "nom": "Titre professionnel de peintre en bâtiment pour adultes (souvent financé)",
+     "niveau_requis": "sans",
+     "duree_mois": 6,
+     "cout": "finance",
+     "rythme": "temps_plein"
+    }
+   ],
+   "liens": [
+    {
+     "titre": "Fiche ONISEP : peintre en bâtiment",
+     "url": "https://www.onisep.fr/http/redirection/metier/slug/MET.10"
+    }
+   ],
+   "romes": [
+    "F1606"
+   ]
+  },
+  {
+   "id": "pharmacien",
+   "titre": "Pharmacien",
+   "alias": [
+    "pharmacienne",
+    "pharmacien d'officine",
+    "docteur en pharmacie"
+   ],
+   "profils": {
+    "sceptique": 1,
+    "moraliste": 0.5
+   },
+   "description": "Délivre les médicaments, vérifie les ordonnances et les interactions, conseille les patients ; tient souvent sa propre officine.",
+   "voies": [
+    {
+     "nom": "1 an d'université (PASS ou L.AS) puis 5 ans de faculté de pharmacie (diplôme d'État de docteur en pharmacie)",
+     "niveau_requis": "bac",
+     "duree_mois": 72,
+     "cout": "moins_1000",
+     "rythme": "temps_plein"
+    }
+   ],
+   "liens": [
+    {
+     "titre": "Fiche ONISEP : pharmacien d'officine",
+     "url": "https://www.onisep.fr/http/redirection/metier/slug/MET.767"
+    }
+   ],
+   "romes": []
+  },
+  {
+   "id": "dentiste",
+   "titre": "Chirurgien-dentiste",
+   "alias": [
+    "dentiste",
+    "chirurgienne-dentiste",
+    "orthodontiste"
+   ],
+   "profils": {
+    "moraliste": 1,
+    "batisseur": 0.4
+   },
+   "description": "Soigne les dents et les gencives : caries, extractions, prothèses, avec une grande précision des gestes.",
+   "voies": [
+    {
+     "nom": "1 an d'université (PASS ou L.AS) puis 5 ans de faculté d'odontologie (diplôme d'État)",
+     "niveau_requis": "bac",
+     "duree_mois": 72,
+     "cout": "moins_1000",
+     "rythme": "temps_plein"
+    }
+   ],
+   "liens": [
+    {
+     "titre": "Fiche ONISEP : chirurgien-dentiste",
+     "url": "https://www.onisep.fr/http/redirection/metier/slug/MET.870"
+    }
+   ],
+   "romes": []
+  },
+  {
+   "id": "patissier",
+   "titre": "Pâtissier",
+   "alias": [
+    "pâtissière",
+    "pâtisserie"
+   ],
+   "profils": {
+    "createur": 1,
+    "epicurien": 0.5
+   },
+   "description": "Prépare gâteaux, entremets et viennoiseries, du geste précis à la décoration, en boutique ou en restaurant.",
+   "voies": [
+    {
+     "nom": "CAP pâtissier en alternance",
+     "niveau_requis": "sans",
+     "duree_mois": 24,
+     "cout": "finance",
+     "rythme": "alternance"
+    },
+    {
+     "nom": "CAP pâtissier en un an pour adultes (souvent financé)",
+     "niveau_requis": "sans",
+     "duree_mois": 12,
+     "cout": "finance",
+     "rythme": "temps_plein"
+    }
+   ],
+   "liens": [
+    {
+     "titre": "Fiche ONISEP : pâtissier",
+     "url": "https://www.onisep.fr/http/redirection/metier/slug/MET.152"
+    }
+   ],
+   "romes": [
+    "D1104"
+   ]
+  },
+  {
+   "id": "opticien",
+   "titre": "Opticien",
+   "alias": [
+    "opticienne",
+    "opticien lunetier",
+    "lunetier"
+   ],
+   "profils": {
+    "sceptique": 1,
+    "epicurien": 0.4
+   },
+   "description": "Conseille et ajuste lunettes et lentilles d'après l'ordonnance, mesure la vue et monte les verres.",
+   "voies": [
+    {
+     "nom": "BTS opticien-lunetier en alternance",
+     "niveau_requis": "bac",
+     "duree_mois": 24,
+     "cout": "finance",
+     "rythme": "alternance"
+    }
+   ],
+   "liens": [
+    {
+     "titre": "Fiche ONISEP : opticien-lunetier",
+     "url": "https://www.onisep.fr/http/redirection/metier/slug/MET.281"
+    }
+   ],
+   "romes": [
+    "J1405"
+   ]
   }
  ]
 }

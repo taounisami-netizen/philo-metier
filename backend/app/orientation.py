@@ -67,11 +67,10 @@ BONUS_POSTE = 0.015
 Z_MAX = 2.0
 NB_MIN_POSSIBLES = 3
 
-# Métier visé (le « job voulu » écrit par l'utilisateur). On le reconnaît d'abord par son nom ou un
-# alias, sinon par le sens, mais seulement si c'est net : similarité d'au moins SEUIL_VISE ET nettement
-# au-dessus des autres métiers (Z_VISE écarts-types). Mesuré sur 30 formulations réelles : en dessous,
-# le sens seul confond (« infirmière » -> médecin, « coiffeuse » -> photographe).
-SEUIL_VISE, Z_VISE = 0.865, 3.8
+# Métier visé (le « job voulu » écrit par l'utilisateur). On ne le reconnaît QUE par son nom ou un
+# alias écrit à la main. Le sens seul ne suffit pas : il confond deux métiers du même domaine qui
+# n'ont pas le même niveau (« pharmacien » -> préparateur en pharmacie, « dentiste » -> prothésiste
+# dentaire, mesuré sur le vrai modèle). Il sert seulement à citer des métiers proches.
 # Non reconnu : on cite au plus NB_PROCHES métiers proches, s'ils le sont assez.
 SEUIL_PROCHE, Z_PROCHE, NB_PROCHES = 0.855, 3.0, 2
 # Mots qui ne disent rien du métier (« je voudrais devenir … », « travailler dans … »).
@@ -259,7 +258,7 @@ class MetierVise:
     """Ce que le site a compris du métier visé."""
     texte: str
     metier: FicheMetier | None = None             # reconnu dans le tableau
-    par: Literal["nom", "sens"] | None = None     # comment il a été reconnu
+    par: Literal["nom"] | None = None             # reconnu par son nom ou un alias (seule façon)
     proches: list[FicheMetier] = field(default_factory=list)  # si non reconnu : les plus proches
 
 
@@ -326,7 +325,7 @@ class Orientation:
         return bonus
 
     def trouver_vise(self, texte: str) -> MetierVise:
-        """Reconnaît le métier visé : par son nom ou un alias, sinon par le sens si c'est net."""
+        """Reconnaît le métier visé par son nom ou un alias ; sinon, cite les métiers proches par le sens."""
         rangs = [correspondance_nom(m, texte) for m in self.metiers]
         if max(rangs) > 0:
             return MetierVise(texte, self.metiers[rangs.index(max(rangs))], "nom")
@@ -336,9 +335,6 @@ class Orientation:
         ecart_type = similarites.std()
         z = (similarites - similarites.mean()) / ecart_type if ecart_type > 1e-9 else similarites * 0
         ordre = np.argsort(-similarites, kind="stable")
-        i = int(ordre[0])
-        if similarites[i] >= SEUIL_VISE and z[i] >= Z_VISE:
-            return MetierVise(texte, self.metiers[i], "sens")
         proches = [self.metiers[int(j)] for j in ordre[:NB_PROCHES]
                    if similarites[j] >= SEUIL_PROCHE and z[j] >= Z_PROCHE]
         return MetierVise(texte, proches=proches)

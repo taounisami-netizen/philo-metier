@@ -84,6 +84,8 @@ export type Resultat = {
     livre_a_lire: { titre: string; auteur: string; pourquoi: string };
     ecart_job_voulu: string | null;
     metier_etranger: Metier | null; // seulement si la personne est prête à partir à l'étranger
+    metier_vise?: Metier | null; // le métier visé, reconnu dans la liste : affiché en premier
+    proches_du_vise?: string[]; // métier visé non reconnu : les plus proches
   };
 };
 

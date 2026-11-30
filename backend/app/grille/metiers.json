@@ -13,6 +13,11 @@
   {
    "id": "medecin-urgentiste",
    "titre": "Médecin urgentiste",
+   "alias": [
+    "urgentiste",
+    "médecin urgentiste",
+    "médecin aux urgences"
+   ],
    "profils": {
     "stoique": 1,
     "moraliste": 0.5
@@ -40,6 +45,11 @@
   {
    "id": "pilote-de-ligne",
    "titre": "Pilote de ligne",
+   "alias": [
+    "pilote",
+    "pilote d'avion",
+    "pilote de ligne"
+   ],
    "profils": {
     "stoique": 1,
     "batisseur": 0.4
@@ -74,6 +84,10 @@
   {
    "id": "controleur-aerien",
    "titre": "Contrôleur aérien",
+   "alias": [
+    "aiguilleur du ciel",
+    "contrôleuse aérienne"
+   ],
    "profils": {
     "stoique": 1,
     "batisseur": 0.5
@@ -101,6 +115,13 @@
   {
    "id": "sapeur-pompier",
    "titre": "Sapeur-pompier",
+   "alias": [
+    "pompier",
+    "pompière",
+    "sapeuse-pompière",
+    "pompier professionnel",
+    "pompier volontaire"
+   ],
    "profils": {
     "stoique": 1,
     "moraliste": 0.5
@@ -135,6 +156,9 @@
   {
    "id": "ambulancier",
    "titre": "Ambulancier",
+   "alias": [
+    "ambulancière"
+   ],
    "profils": {
     "stoique": 1,
     "moraliste": 0.5
@@ -216,6 +240,19 @@
   {
    "id": "negociateur-immobilier",
    "titre": "Négociateur immobilier",
+   "alias": [
+    "agent immobilier",
+    "agente immobilière",
+    "agent immo",
+    "conseiller immobilier",
+    "conseillère immobilière",
+    "négociatrice immobilière",
+    "immobilier",
+    "immo",
+    "mandataire immobilier",
+    "vendre des maisons",
+    "vendre des appartements"
+   ],
    "profils": {
     "stoique": 0.8,
     "createur": 0.5
@@ -250,6 +287,10 @@
   {
    "id": "guide-haute-montagne",
    "titre": "Guide de haute montagne",
+   "alias": [
+    "guide de montagne",
+    "guide montagne"
+   ],
    "profils": {
     "stoique": 1,
     "epicurien": 0.4
@@ -304,6 +345,10 @@
   {
    "id": "officier-marine-marchande",
    "titre": "Officier de la marine marchande",
+   "alias": [
+    "capitaine de navire",
+    "officier de marine"
+   ],
    "profils": {
     "stoique": 1,
     "batisseur": 0.5
@@ -331,6 +376,9 @@
   {
    "id": "logisticien-humanitaire",
    "titre": "Logisticien humanitaire",
+   "alias": [
+    "humanitaire"
+   ],
    "profils": {
     "stoique": 1,
     "moraliste": 0.8
@@ -357,6 +405,13 @@
   {
    "id": "conducteur-bus",
    "titre": "Conducteur de bus ou de tram",
+   "alias": [
+    "chauffeur de bus",
+    "conducteur de bus",
+    "conductrice de bus",
+    "chauffeur de tram",
+    "machiniste"
+   ],
    "profils": {
     "stoique": 1,
     "moraliste": 0.4
@@ -384,6 +439,11 @@
   {
    "id": "preparateur-commandes",
    "titre": "Préparateur de commandes",
+   "alias": [
+    "préparatrice de commandes",
+    "magasinier",
+    "magasinière"
+   ],
    "profils": {
     "stoique": 1,
     "batisseur": 0.4
@@ -411,6 +471,13 @@
   {
    "id": "conducteur-routier",
    "titre": "Conducteur routier (poids lourd)",
+   "alias": [
+    "routier",
+    "chauffeur poids lourd",
+    "chauffeur routier",
+    "camionneur",
+    "chauffeur de camion"
+   ],
    "profils": {
     "stoique": 1,
     "epicurien": 0.3
@@ -438,6 +505,11 @@
   {
    "id": "agent-securite",
    "titre": "Agent de sécurité",
+   "alias": [
+    "vigile",
+    "agente de sécurité",
+    "agent de sûreté"
+   ],
    "profils": {
     "stoique": 1,
     "moraliste": 0.5
@@ -465,6 +537,13 @@
   {
    "id": "chef-cuisinier",
    "titre": "Chef cuisinier",
+   "alias": [
+    "cuisinier",
+    "cuisinière",
+    "cheffe",
+    "cuisine",
+    "chef de cuisine"
+   ],
    "profils": {
     "epicurien": 1,
     "createur": 0.4
@@ -499,6 +578,11 @@
   {
    "id": "boulanger",
    "titre": "Boulanger",
+   "alias": [
+    "boulangère",
+    "boulanger pâtissier",
+    "boulangerie"
+   ],
    "profils": {
     "epicurien": 1
    },
@@ -532,6 +616,11 @@
   {
    "id": "artisan-ebeniste",
    "titre": "Artisan ébéniste",
+   "alias": [
+    "ébéniste",
+    "menuisier",
+    "menuisière"
+   ],
    "profils": {
     "epicurien": 1,
     "createur": 0.5,
@@ -567,6 +656,11 @@
   {
    "id": "paysagiste",
    "titre": "Paysagiste",
+   "alias": [
+    "jardinier",
+    "jardinière",
+    "jardinier paysagiste"
+   ],
    "profils": {
     "epicurien": 1,
     "contemplatif": 0.3
@@ -601,6 +695,11 @@
   {
    "id": "caviste-sommelier",
    "titre": "Caviste ou sommelier",
+   "alias": [
+    "sommelier",
+    "sommelière",
+    "caviste"
+   ],
    "profils": {
     "epicurien": 1
    },
@@ -634,6 +733,12 @@
   {
    "id": "organisateur-evenements",
    "titre": "Organisateur d'événements",
+   "alias": [
+    "organisatrice d'événements",
+    "événementiel",
+    "wedding planner",
+    "event planner"
+   ],
    "profils": {
     "epicurien": 1,
     "createur": 0.5
@@ -661,6 +766,11 @@
   {
    "id": "guide-conferencier",
    "titre": "Guide-conférencier",
+   "alias": [
+    "guide touristique",
+    "guide conférencière",
+    "guide de musée"
+   ],
    "profils": {
     "epicurien": 1,
     "contemplatif": 0.5
@@ -688,6 +798,10 @@
   {
    "id": "animateur-socioculturel",
    "titre": "Animateur socioculturel",
+   "alias": [
+    "animateur socioculturel",
+    "animatrice socioculturelle"
+   ],
    "profils": {
     "epicurien": 0.8,
     "moraliste": 0.5
@@ -722,6 +836,9 @@
   {
    "id": "oenologue",
    "titre": "Œnologue",
+   "alias": [
+    "oenologue"
+   ],
    "profils": {
     "epicurien": 1,
     "sceptique": 0.4
@@ -749,6 +866,11 @@
   {
    "id": "chocolatier",
    "titre": "Chocolatier-confiseur",
+   "alias": [
+    "chocolatière",
+    "confiseur",
+    "confiseuse"
+   ],
    "profils": {
     "epicurien": 1,
     "createur": 0.5
@@ -783,6 +905,9 @@
   {
    "id": "fromager",
    "titre": "Fromager affineur",
+   "alias": [
+    "fromagère"
+   ],
    "profils": {
     "epicurien": 1,
     "contemplatif": 0.3
@@ -811,6 +936,11 @@
   {
    "id": "moniteur-plongee",
    "titre": "Moniteur de plongée",
+   "alias": [
+    "monitrice de plongée",
+    "moniteur de plongée",
+    "plongée"
+   ],
    "profils": {
     "epicurien": 1,
     "stoique": 0.5
@@ -844,6 +974,11 @@
   {
    "id": "facteur",
    "titre": "Facteur",
+   "alias": [
+    "factrice",
+    "postier",
+    "postière"
+   ],
    "profils": {
     "epicurien": 1,
     "moraliste": 0.4
@@ -871,6 +1006,14 @@
   {
    "id": "vendeur",
    "titre": "Vendeur en magasin",
+   "alias": [
+    "vendeuse",
+    "vendeur",
+    "conseiller de vente",
+    "conseillère de vente",
+    "caissier",
+    "caissière"
+   ],
    "profils": {
     "epicurien": 1,
     "createur": 0.3
@@ -900,6 +1043,14 @@
   {
    "id": "employe-restauration",
    "titre": "Employé polyvalent de restauration",
+   "alias": [
+    "équipier",
+    "équipière",
+    "serveur",
+    "serveuse",
+    "fast food",
+    "restauration rapide"
+   ],
    "profils": {
     "epicurien": 1,
     "stoique": 0.3
@@ -927,6 +1078,17 @@
   {
    "id": "analyste-cybersecurite",
    "titre": "Analyste en cybersécurité",
+   "alias": [
+    "cybersécurité",
+    "cyber sécurité",
+    "cyber",
+    "pentester",
+    "hacker éthique",
+    "analyste soc",
+    "expert en cybersécurité",
+    "ingénieur cybersécurité",
+    "ingénieur en cybersécurité"
+   ],
    "profils": {
     "sceptique": 1,
     "batisseur": 0.6
@@ -968,6 +1130,10 @@
   {
    "id": "data-analyst",
    "titre": "Data analyst",
+   "alias": [
+    "analyste de données",
+    "data analyste"
+   ],
    "profils": {
     "sceptique": 1,
     "batisseur": 0.6
@@ -1009,6 +1175,12 @@
   {
    "id": "testeur-logiciel",
    "titre": "Testeur logiciel",
+   "alias": [
+    "testeur",
+    "testeuse",
+    "qa",
+    "testeur qa"
+   ],
    "profils": {
     "sceptique": 1,
     "batisseur": 0.5
@@ -1079,6 +1251,10 @@
   {
    "id": "auditeur",
    "titre": "Auditeur",
+   "alias": [
+    "auditrice",
+    "audit"
+   ],
    "profils": {
     "sceptique": 1,
     "batisseur": 0.5,
@@ -1114,6 +1290,10 @@
   {
    "id": "journaliste-investigation",
    "titre": "Journaliste d'investigation",
+   "alias": [
+    "journaliste",
+    "reporter"
+   ],
    "profils": {
     "sceptique": 1,
     "moraliste": 0.5
@@ -1148,6 +1328,12 @@
   {
    "id": "enqueteur-gendarmerie",
    "titre": "Enquêteur en gendarmerie",
+   "alias": [
+    "gendarme",
+    "gendarmerie",
+    "enquêteur",
+    "enquêtrice"
+   ],
    "profils": {
     "sceptique": 0.8,
     "stoique": 0.6,
@@ -1176,6 +1362,11 @@
   {
    "id": "controleur-transports",
    "titre": "Contrôleur dans les transports",
+   "alias": [
+    "contrôleur sncf",
+    "contrôleuse",
+    "contrôleur de train"
+   ],
    "profils": {
     "sceptique": 0.8,
     "stoique": 0.6
@@ -1203,6 +1394,11 @@
   {
    "id": "chercheur-scientifique",
    "titre": "Chercheur scientifique",
+   "alias": [
+    "biologiste",
+    "physicien",
+    "chimiste"
+   ],
    "profils": {
     "sceptique": 1,
     "contemplatif": 0.6,
@@ -1231,6 +1427,11 @@
   {
    "id": "technicien-police-scientifique",
    "titre": "Technicien de police scientifique",
+   "alias": [
+    "police scientifique",
+    "criminologue",
+    "experte en police scientifique"
+   ],
    "profils": {
     "sceptique": 1,
     "batisseur": 0.5
@@ -1256,6 +1457,9 @@
   {
    "id": "genealogiste",
    "titre": "Généalogiste successoral",
+   "alias": [
+    "généalogiste"
+   ],
    "profils": {
     "sceptique": 1,
     "contemplatif": 0.5
@@ -1315,6 +1519,11 @@
   {
    "id": "secretaire-chancellerie",
    "titre": "Secrétaire de chancellerie (ambassade, consulat)",
+   "alias": [
+    "ambassade",
+    "consulat",
+    "diplomate"
+   ],
    "profils": {
     "sceptique": 1,
     "moraliste": 0.5
@@ -1341,6 +1550,11 @@
   {
    "id": "correspondant-etranger",
    "titre": "Journaliste correspondant à l'étranger",
+   "alias": [
+    "correspondant à l'étranger",
+    "journaliste à l'étranger",
+    "grand reporter"
+   ],
    "profils": {
     "sceptique": 1,
     "createur": 0.5
@@ -1389,6 +1603,22 @@
   {
    "id": "developpeur-logiciel",
    "titre": "Développeur logiciel",
+   "alias": [
+    "développeur",
+    "développeuse",
+    "développeur web",
+    "développeuse web",
+    "dev",
+    "programmeur",
+    "programmeuse",
+    "codeur",
+    "informaticien",
+    "informaticienne",
+    "développeur full stack",
+    "développeur fullstack",
+    "développeur front",
+    "développeur back"
+   ],
    "profils": {
     "batisseur": 1,
     "createur": 0.4
@@ -1430,6 +1660,9 @@
   {
    "id": "ingenieur",
    "titre": "Ingénieur",
+   "alias": [
+    "ingénieure"
+   ],
    "profils": {
     "batisseur": 1,
     "sceptique": 0.3
@@ -1452,6 +1685,13 @@
   {
    "id": "dessinateur-projeteur-bim",
    "titre": "Dessinateur-projeteur BIM",
+   "alias": [
+    "dessinateur",
+    "dessinatrice",
+    "projeteur",
+    "bim",
+    "dessinateur industriel"
+   ],
    "profils": {
     "batisseur": 1,
     "createur": 0.4
@@ -1486,6 +1726,9 @@
   {
    "id": "electricien",
    "titre": "Électricien",
+   "alias": [
+    "électricienne"
+   ],
    "profils": {
     "batisseur": 1,
     "stoique": 0.3
@@ -1520,6 +1763,10 @@
   {
    "id": "technicien-maintenance",
    "titre": "Technicien de maintenance industrielle",
+   "alias": [
+    "technicien de maintenance",
+    "maintenance industrielle"
+   ],
    "profils": {
     "batisseur": 1,
     "stoique": 0.3
@@ -1554,6 +1801,11 @@
   {
    "id": "chef-de-projet",
    "titre": "Chef de projet",
+   "alias": [
+    "cheffe de projet",
+    "chef de projet",
+    "project manager"
+   ],
    "profils": {
     "batisseur": 1,
     "createur": 0.3
@@ -1581,6 +1833,10 @@
   {
    "id": "data-scientist",
    "titre": "Data scientist",
+   "alias": [
+    "data science",
+    "machine learning"
+   ],
    "profils": {
     "batisseur": 1,
     "sceptique": 0.6
@@ -1635,6 +1891,9 @@
   {
    "id": "architecte",
    "titre": "Architecte",
+   "alias": [
+    "architecte d'intérieur"
+   ],
    "profils": {
     "batisseur": 1,
     "createur": 0.6
@@ -1662,6 +1921,10 @@
   {
    "id": "horloger",
    "titre": "Horloger",
+   "alias": [
+    "horlogère",
+    "horlogerie"
+   ],
    "profils": {
     "batisseur": 1,
     "contemplatif": 0.4
@@ -1696,6 +1959,11 @@
   {
    "id": "technicien-eolien",
    "titre": "Technicien de maintenance éolienne",
+   "alias": [
+    "éolien",
+    "éolienne",
+    "énergies renouvelables"
+   ],
    "profils": {
     "batisseur": 1,
     "stoique": 0.5
@@ -1730,6 +1998,9 @@
   {
    "id": "prothesiste-dentaire",
    "titre": "Prothésiste dentaire",
+   "alias": [
+    "prothésiste"
+   ],
    "profils": {
     "batisseur": 1,
     "createur": 0.4
@@ -1764,6 +2035,10 @@
   {
    "id": "volontaire-vie",
    "titre": "Volontaire international en entreprise (VIE)",
+   "alias": [
+    "volontariat international",
+    "travailler à l'étranger"
+   ],
    "profils": {
     "batisseur": 1,
     "epicurien": 0.4
@@ -1790,6 +2065,10 @@
   {
    "id": "cariste",
    "titre": "Cariste",
+   "alias": [
+    "conducteur de chariot",
+    "chariot élévateur"
+   ],
    "profils": {
     "batisseur": 1,
     "stoique": 0.4
@@ -1817,6 +2096,10 @@
   {
    "id": "conducteur-ligne",
    "titre": "Conducteur de ligne de production",
+   "alias": [
+    "opérateur de production",
+    "opératrice de production"
+   ],
    "profils": {
     "batisseur": 1,
     "stoique": 0.5
@@ -1844,6 +2127,11 @@
   {
    "id": "technicien-fibre",
    "titre": "Technicien fibre optique",
+   "alias": [
+    "fibre",
+    "fibre optique",
+    "raccordeur fibre"
+   ],
    "profils": {
     "batisseur": 1,
     "epicurien": 0.3
@@ -1878,6 +2166,12 @@
   {
    "id": "agent-maintenance-batiment",
    "titre": "Agent de maintenance des bâtiments",
+   "alias": [
+    "homme d'entretien",
+    "agent d'entretien",
+    "agent de maintenance",
+    "bricoleur"
+   ],
    "profils": {
     "batisseur": 1,
     "stoique": 0.3
@@ -1907,6 +2201,15 @@
   {
    "id": "entrepreneur",
    "titre": "Entrepreneur",
+   "alias": [
+    "entrepreneuse",
+    "créer mon entreprise",
+    "créer ma boîte",
+    "chef d'entreprise",
+    "auto-entrepreneur",
+    "freelance",
+    "indépendant"
+   ],
    "profils": {
     "createur": 1,
     "epicurien": 0.3
@@ -1939,6 +2242,17 @@
   {
    "id": "createur-de-contenu",
    "titre": "Créateur de contenu",
+   "alias": [
+    "youtubeur",
+    "youtubeuse",
+    "influenceur",
+    "influenceuse",
+    "streamer",
+    "streameuse",
+    "tiktokeur",
+    "créatrice de contenu",
+    "community manager"
+   ],
    "profils": {
     "createur": 1,
     "epicurien": 0.4
@@ -1964,6 +2278,14 @@
   {
    "id": "designer-graphique",
    "titre": "Designer graphique",
+   "alias": [
+    "graphiste",
+    "infographiste",
+    "webdesigner",
+    "web designer",
+    "ux designer",
+    "ui designer"
+   ],
    "profils": {
     "createur": 1,
     "batisseur": 0.3
@@ -2032,6 +2354,12 @@
   {
    "id": "coach-sportif",
    "titre": "Coach sportif",
+   "alias": [
+    "prof de sport",
+    "professeur de sport",
+    "éducateur sportif",
+    "préparateur physique"
+   ],
    "profils": {
     "createur": 1,
     "stoique": 0.4,
@@ -2067,6 +2395,12 @@
   {
    "id": "realisateur",
    "titre": "Réalisateur",
+   "alias": [
+    "réalisatrice",
+    "cinéaste",
+    "cinéma",
+    "vidéaste"
+   ],
    "profils": {
     "createur": 1,
     "contemplatif": 0.4
@@ -2101,6 +2435,12 @@
   {
    "id": "artiste-plasticien",
    "titre": "Artiste plasticien",
+   "alias": [
+    "peintre",
+    "sculpteur",
+    "sculptrice",
+    "plasticienne"
+   ],
    "profils": {
     "createur": 1,
     "contemplatif": 0.5
@@ -2128,6 +2468,9 @@
   {
    "id": "directeur-artistique",
    "titre": "Directeur artistique",
+   "alias": [
+    "directrice artistique"
+   ],
    "profils": {
     "createur": 1,
     "batisseur": 0.3
@@ -2189,6 +2532,10 @@
   {
    "id": "tatoueur",
    "titre": "Tatoueur",
+   "alias": [
+    "tatoueuse",
+    "tatouage"
+   ],
    "profils": {
     "createur": 1,
     "epicurien": 0.3
@@ -2209,6 +2556,14 @@
   {
    "id": "game-designer",
    "titre": "Game designer",
+   "alias": [
+    "jeux vidéo",
+    "jeu vidéo",
+    "jeux video",
+    "game dev",
+    "développeur de jeux",
+    "créer des jeux"
+   ],
    "profils": {
     "createur": 1,
     "batisseur": 0.5
@@ -2243,6 +2598,11 @@
   {
    "id": "animateur-club-vacances",
    "titre": "Animateur en club de vacances à l'étranger",
+   "alias": [
+    "gentil organisateur",
+    "go club med",
+    "club med"
+   ],
    "profils": {
     "createur": 1,
     "epicurien": 0.7
@@ -2276,6 +2636,10 @@
   {
    "id": "aide-soignant",
    "titre": "Aide-soignant",
+   "alias": [
+    "aide soignante",
+    "aide-soignante"
+   ],
    "profils": {
     "moraliste": 1,
     "stoique": 0.4
@@ -2310,6 +2674,11 @@
   {
    "id": "conseiller-insertion",
    "titre": "Conseiller en insertion professionnelle",
+   "alias": [
+    "conseillère en insertion",
+    "conseiller pôle emploi",
+    "conseiller france travail"
+   ],
    "profils": {
     "moraliste": 1,
     "epicurien": 0.3
@@ -2344,6 +2713,12 @@
   {
    "id": "travailleur-social",
    "titre": "Éducateur spécialisé",
+   "alias": [
+    "éducateur",
+    "éducatrice",
+    "éducatrice spécialisée",
+    "travailleuse sociale"
+   ],
    "profils": {
     "moraliste": 1,
     "epicurien": 0.3
@@ -2378,6 +2753,14 @@
   {
    "id": "enseignant",
    "titre": "Professeur des écoles",
+   "alias": [
+    "instituteur",
+    "institutrice",
+    "maîtresse",
+    "maître d'école",
+    "professeur des écoles",
+    "enseignante"
+   ],
    "profils": {
     "moraliste": 1,
     "contemplatif": 0.4
@@ -2412,6 +2795,10 @@
   {
    "id": "charge-projet-solidarite",
    "titre": "Chargé de projet solidarité",
+   "alias": [
+    "chargée de projet solidarité",
+    "ong"
+   ],
    "profils": {
     "moraliste": 1,
     "batisseur": 0.4
@@ -2439,6 +2826,11 @@
   {
    "id": "medecin",
    "titre": "Médecin",
+   "alias": [
+    "docteur",
+    "médecin généraliste",
+    "généraliste"
+   ],
    "profils": {
     "moraliste": 1,
     "contemplatif": 0.3
@@ -2466,6 +2858,9 @@
   {
    "id": "avocat",
    "titre": "Avocat",
+   "alias": [
+    "avocate"
+   ],
    "profils": {
     "moraliste": 1,
     "sceptique": 0.5,
@@ -2494,6 +2889,11 @@
   {
    "id": "magistrat",
    "titre": "Magistrat",
+   "alias": [
+    "juge",
+    "procureur",
+    "magistrate"
+   ],
    "profils": {
     "moraliste": 1,
     "sceptique": 0.5
@@ -2521,6 +2921,10 @@
   {
    "id": "interprete-lsf",
    "titre": "Interprète en langue des signes",
+   "alias": [
+    "langue des signes",
+    "lsf"
+   ],
    "profils": {
     "moraliste": 1,
     "contemplatif": 0.4
@@ -2548,6 +2952,9 @@
   {
    "id": "mediateur-familial",
    "titre": "Médiateur familial",
+   "alias": [
+    "médiatrice familiale"
+   ],
    "profils": {
     "moraliste": 1,
     "stoique": 0.4
@@ -2575,6 +2982,12 @@
   {
    "id": "educateur-chiens-guides",
    "titre": "Éducateur de chiens guides d'aveugles",
+   "alias": [
+    "chiens guides",
+    "éducateur canin",
+    "éducatrice canine",
+    "dresseur de chiens"
+   ],
    "profils": {
     "moraliste": 1,
     "epicurien": 0.5
@@ -2630,6 +3043,10 @@
   {
    "id": "aide-domicile",
    "titre": "Aide à domicile",
+   "alias": [
+    "auxiliaire de vie",
+    "aide à la personne"
+   ],
    "profils": {
     "moraliste": 1,
     "epicurien": 0.3
@@ -2665,6 +3082,10 @@
   {
    "id": "agent-service-hospitalier",
    "titre": "Agent de service hospitalier",
+   "alias": [
+    "ash",
+    "agente de service hospitalier"
+   ],
    "profils": {
     "moraliste": 1,
     "stoique": 0.4
@@ -2692,6 +3113,9 @@
   {
    "id": "libraire",
    "titre": "Libraire",
+   "alias": [
+    "librairie"
+   ],
    "profils": {
     "contemplatif": 1,
     "epicurien": 0.5
@@ -2780,6 +3204,10 @@
   {
    "id": "bibliothecaire",
    "titre": "Bibliothécaire",
+   "alias": [
+    "bibliothèque",
+    "documentaliste"
+   ],
    "profils": {
     "contemplatif": 1,
     "epicurien": 0.3
@@ -2814,6 +3242,15 @@
   {
    "id": "ecrivain",
    "titre": "Écrivain",
+   "alias": [
+    "écrivaine",
+    "auteur",
+    "autrice",
+    "romancier",
+    "romancière",
+    "écrire des livres",
+    "scénariste"
+   ],
    "profils": {
     "contemplatif": 1,
     "createur": 0.6
@@ -2841,6 +3278,17 @@
   {
    "id": "musicien",
    "titre": "Musicien",
+   "alias": [
+    "musicienne",
+    "chanteur",
+    "chanteuse",
+    "rappeur",
+    "rappeuse",
+    "beatmaker",
+    "dj",
+    "compositeur",
+    "compositrice"
+   ],
    "profils": {
     "contemplatif": 1,
     "createur": 0.6
@@ -2868,6 +3316,11 @@
   {
    "id": "psychologue",
    "titre": "Psychologue",
+   "alias": [
+    "psy",
+    "psychologie",
+    "thérapeute"
+   ],
    "profils": {
     "contemplatif": 1,
     "moraliste": 0.5
@@ -2895,6 +3348,12 @@
   {
    "id": "professeur-philosophie",
    "titre": "Professeur de philosophie",
+   "alias": [
+    "prof de philo",
+    "professeur de philo",
+    "philosophe",
+    "philosophie"
+   ],
    "profils": {
     "contemplatif": 1,
     "moraliste": 0.5
@@ -2922,6 +3381,10 @@
   {
    "id": "chercheur-sciences-humaines",
    "titre": "Chercheur en sciences humaines",
+   "alias": [
+    "sociologue",
+    "anthropologue"
+   ],
    "profils": {
     "contemplatif": 1,
     "sceptique": 0.6
@@ -2949,6 +3412,10 @@
   {
    "id": "restaurateur-oeuvres",
    "titre": "Restaurateur d'œuvres d'art",
+   "alias": [
+    "restauratrice d'œuvres d'art",
+    "restauration d'œuvres"
+   ],
    "profils": {
     "contemplatif": 1,
     "createur": 0.5
@@ -2976,6 +3443,10 @@
   {
    "id": "apiculteur",
    "titre": "Apiculteur",
+   "alias": [
+    "apicultrice",
+    "abeilles"
+   ],
    "profils": {
     "contemplatif": 1,
     "epicurien": 0.6
@@ -3003,6 +3474,9 @@
   {
    "id": "archeologue",
    "titre": "Archéologue",
+   "alias": [
+    "archéologie"
+   ],
    "profils": {
     "contemplatif": 1,
     "sceptique": 0.6
@@ -3030,6 +3504,9 @@
   {
    "id": "relieur",
    "titre": "Relieur-doreur",
+   "alias": [
+    "reliure"
+   ],
    "profils": {
     "contemplatif": 1,
     "createur": 0.5
@@ -3057,6 +3534,12 @@
   {
    "id": "professeur-fle",
    "titre": "Professeur de français à l'étranger",
+   "alias": [
+    "prof de français à l'étranger",
+    "professeur de fle",
+    "fle",
+    "enseigner à l'étranger"
+   ],
    "profils": {
     "contemplatif": 1,
     "moraliste": 0.5

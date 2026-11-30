@@ -67,6 +67,20 @@ BONUS_POSTE = 0.015
 Z_MAX = 2.0
 NB_MIN_POSSIBLES = 3
 
+# Métier visé (le « job voulu » écrit par l'utilisateur). On le reconnaît d'abord par son nom ou un
+# alias, sinon par le sens, mais seulement si c'est net : similarité d'au moins SEUIL_VISE ET nettement
+# au-dessus des autres métiers (Z_VISE écarts-types). Mesuré sur 30 formulations réelles : en dessous,
+# le sens seul confond (« infirmière » -> médecin, « coiffeuse » -> photographe).
+SEUIL_VISE, Z_VISE = 0.865, 3.8
+# Non reconnu : on cite au plus NB_PROCHES métiers proches, s'ils le sont assez.
+SEUIL_PROCHE, Z_PROCHE, NB_PROCHES = 0.855, 3.0, 2
+# Mots qui ne disent rien du métier (« je voudrais devenir … », « travailler dans … »).
+MOTS_VIDES = set("""a au aux d de des du dans en et l la le les un une pour comme je j veux voudrais
+aimerais souhaite etre devenir faire travailler metier job plus tard""".split())
+# Un nom d'un seul mot (« boulanger », « immo ») ne compte que dans un texte court : sinon
+# « prof d'anglais » deviendrait « professeur des écoles ».
+MAX_MOTS_NOM_SEUL = 3
+
 LIBELLES_NIVEAU = {"sans": "sans diplôme", "cap_bep": "CAP", "bac": "bac", "bac_2": "bac +2", "bac_3": "bac +3",
                    "bac_5": "bac +5"}
 # Une unité d'écart (un an de trop, un cran de temps ou de budget en trop) retire autant à la note.
@@ -88,6 +102,7 @@ class Voie(BaseModel):
 class FicheMetier(BaseModel):
     id: str
     titre: str
+    alias: list[str] = []  # autres noms du même métier (« agent immo »), pour reconnaître le métier visé
     profils: dict[ProfilId, float] = Field(min_length=1)
     description: str
     voies: list[Voie] = Field(min_length=1)
@@ -217,6 +232,37 @@ def est_le_poste_actuel(metier: FicheMetier, poste: str) -> bool:
     return titre == poste or (len(poste) >= 6 and (poste in titre or titre in poste))
 
 
+def _noms(metier: FicheMetier) -> list[str]:
+    titre_court = re.sub(r"\s*\(.*?\)", "", metier.titre)
+    return [n for n in {_normaliser(t) for t in (metier.titre, titre_court, *metier.alias)} if n]
+
+
+def correspondance_nom(metier: FicheMetier, texte: str) -> int:
+    """Longueur du plus long nom du métier présent dans le texte (0 : aucun).
+    Un nom de plusieurs mots doit apparaître tel quel ; un nom d'un seul mot doit être un des
+    mots utiles d'un texte court."""
+    texte = _normaliser(texte)
+    utiles = [m for m in texte.split() if m not in MOTS_VIDES]
+    meilleur = 0
+    for nom in _noms(metier):
+        if " " in nom:
+            trouve = f" {nom} " in f" {texte} "
+        else:
+            trouve = nom in utiles and len(utiles) <= MAX_MOTS_NOM_SEUL
+        if trouve:
+            meilleur = max(meilleur, len(nom))
+    return meilleur
+
+
+@dataclass
+class MetierVise:
+    """Ce que le site a compris du métier visé."""
+    texte: str
+    metier: FicheMetier | None = None             # reconnu dans le tableau
+    par: Literal["nom", "sens"] | None = None     # comment il a été reconnu
+    proches: list[FicheMetier] = field(default_factory=list)  # si non reconnu : les plus proches
+
+
 def affinite(metier: FicheMetier, scores: dict[str, float]) -> float:
     total = sum(metier.profils.values())
     return sum(w * scores[p] for p, w in metier.profils.items()) / total
@@ -243,10 +289,13 @@ class ResultatOrientation:
     alternatifs: list[Choix]
     assouplissements: list[str] = field(default_factory=list)  # contraintes relâchées, dans l'ordre
     etranger: Choix | None = None  # piste à l'étranger, pour qui est prêt à partir
+    vise: Choix | None = None      # le métier visé, s'il est reconnu : affiché en premier
+    recherche_vise: MetierVise | None = None  # ce qui a été compris du job voulu (reconnu ou non)
 
     @property
     def choix_affiches(self) -> list[Choix]:
-        return [self.principal, *self.alternatifs, *([self.etranger] if self.etranger else [])]
+        return [*([self.vise] if self.vise else []), self.principal, *self.alternatifs,
+                *([self.etranger] if self.etranger else [])]
 
     @property
     def libelles_assouplissements(self) -> list[str]:
@@ -276,13 +325,34 @@ class Orientation:
             bonus += p * _z(self.vecteurs @ vecteur)
         return bonus
 
+    def trouver_vise(self, texte: str) -> MetierVise:
+        """Reconnaît le métier visé : par son nom ou un alias, sinon par le sens si c'est net."""
+        rangs = [correspondance_nom(m, texte) for m in self.metiers]
+        if max(rangs) > 0:
+            return MetierVise(texte, self.metiers[rangs.index(max(rangs))], "nom")
+        if self.vecteurs is None:
+            return MetierVise(texte)
+        similarites = self.vecteurs @ self.encodeur.encoder([f"query: {texte}"])[0]
+        ecart_type = similarites.std()
+        z = (similarites - similarites.mean()) / ecart_type if ecart_type > 1e-9 else similarites * 0
+        ordre = np.argsort(-similarites, kind="stable")
+        i = int(ordre[0])
+        if similarites[i] >= SEUIL_VISE and z[i] >= Z_VISE:
+            return MetierVise(texte, self.metiers[i], "sens")
+        proches = [self.metiers[int(j)] for j in ordre[:NB_PROCHES]
+                   if similarites[j] >= SEUIL_PROCHE and z[j] >= Z_PROCHE]
+        return MetierVise(texte, proches=proches)
+
     def orienter(self, analyse: AnalyseProfil, entree: Entree) -> ResultatOrientation:
         scores = {s.profil_id: s.score for s in analyse.scores}
         bonus = self.bonus_texte(entree)
         notes = {m.id: affinite(m, scores) + bonus[i] for i, m in enumerate(self.metiers)}
         partir = pret_a_partir(entree)
+        recherche_vise = self.trouver_vise(entree.job_voulu) if entree.job_voulu else None
+        vise = recherche_vise.metier if recherche_vise else None
+        # Le métier visé est montré à part, en premier : on ne le répète pas dans les autres pistes.
         candidats = [m for m in self.metiers if not est_le_poste_actuel(m, entree.poste_actuel)
-                     and (partir or m.lieu == "france")]
+                     and (partir or m.lieu == "france") and m is not vise]
         profils_cles = {analyse.dominant, analyse.secondaire}
 
         moyens = contraintes = contraintes_de(entree)
@@ -318,4 +388,10 @@ class Orientation:
                 m, voie = min(ailleurs, key=lambda mv: (mv[1] is None, -notes[mv[0].id]))
                 voie = voie or meilleure_voie(m, {}, moyens)
                 etranger = Choix(m, voie, round(notes[m.id], 4), ecarts_lisibles(voie, moyens))
-        return ResultatOrientation(principal, alternatifs, assouplies, etranger)
+
+        choix_vise = None
+        if vise:
+            # On le montre même s'il dépasse ses moyens : la voie qui les dépasse le moins, écarts dits en clair.
+            voie = meilleure_voie(vise, contraintes_de(entree), moyens) or meilleure_voie(vise, {}, moyens)
+            choix_vise = Choix(vise, voie, round(notes[vise.id], 4), ecarts_lisibles(voie, moyens))
+        return ResultatOrientation(principal, alternatifs, assouplies, etranger, choix_vise, recherche_vise)

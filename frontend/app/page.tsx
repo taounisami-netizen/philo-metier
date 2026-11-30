@@ -632,8 +632,29 @@ function PageResultat({
         />
       )}
 
+      {resultat.entree.job_voulu && (
+        <section className="bloc vise">
+          {sortie.metier_vise ? (
+            <>
+              <h2>Le métier que tu vises</h2>
+              <p className="metier">{sortie.metier_vise.titre}</p>
+              <p>{sortie.metier_vise.pourquoi}</p>
+              <VoieAcces acces={sortie.metier_vise.acces} />
+              <Liens liens={sortie.metier_vise.liens} />
+            </>
+          ) : (
+            <h2>Le métier que tu vises : {resultat.entree.job_voulu}</h2>
+          )}
+          {ecart && (
+            <p className="douce">
+              <Texte calcule={sortie.ecart_job_voulu ?? ""} redige={redaction?.ecart_job_voulu} />
+            </p>
+          )}
+        </section>
+      )}
+
       <section className="bloc">
-        <h2>Le métier que tu aurais pu faire</h2>
+        <h2>{sortie.metier_vise ? "Ce que tes réponses te suggèrent aussi" : "Le métier que tu aurais pu faire"}</h2>
         <p className="metier">{sortie.metier_principal.titre}</p>
         <p>
           <Texte calcule={sortie.metier_principal.pourquoi} redige={redaction?.pourquoi_metier_principal} />
@@ -662,7 +683,7 @@ function PageResultat({
 
       {resultat.opportunites_possibles && (
         <OffresEtFormations
-          metiers={[sortie.metier_principal, ...sortie.metiers_alternatifs]
+          metiers={[...(sortie.metier_vise ? [sortie.metier_vise] : []), sortie.metier_principal, ...sortie.metiers_alternatifs]
             .map((m) => m.id)
             .filter((id): id is string => !!id)}
         />
@@ -675,15 +696,6 @@ function PageResultat({
           <p>{sortie.metier_etranger.pourquoi}</p>
           <VoieAcces acces={sortie.metier_etranger.acces} />
           <Liens liens={sortie.metier_etranger.liens} />
-        </section>
-      )}
-
-      {ecart && resultat.entree.job_voulu && (
-        <section className="bloc">
-          <h2>Et le métier que tu vises : {resultat.entree.job_voulu}</h2>
-          <p>
-            <Texte calcule={sortie.ecart_job_voulu ?? ""} redige={redaction?.ecart_job_voulu} />
-          </p>
         </section>
       )}
 

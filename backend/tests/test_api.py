@@ -82,6 +82,17 @@ def test_resultat_calcule_sans_ia(client):
     assert data["redaction_possible"] is False                            # pas de clé d'API
 
 
+def test_metier_vise_en_premier(client):
+    sortie = client.post("/api/resultat", json=demande(job_voulu="agent immobilier international")).json()["sortie"]
+    assert sortie["metier_vise"]["id"] == "negociateur-immobilier"
+    assert sortie["metier_vise"]["acces"]["voie"]
+    autres = [sortie["metier_principal"]["id"], *(m["id"] for m in sortie["metiers_alternatifs"])]
+    assert "negociateur-immobilier" not in autres
+    assert "Négociateur immobilier" in sortie["ecart_job_voulu"]
+    absent = client.post("/api/resultat", json=demande(job_voulu="astronaute")).json()["sortie"]
+    assert absent["metier_vise"] is None and "pas encore dans notre liste" in absent["ecart_job_voulu"]
+
+
 def test_liens_et_piste_a_l_etranger(client):
     sans = client.post("/api/resultat", json=demande()).json()["sortie"]
     assert sans["metier_etranger"] is None

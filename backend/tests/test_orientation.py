@@ -193,11 +193,13 @@ class FauxEncodeur:
         return vecteurs / np.linalg.norm(vecteurs, axis=1, keepdims=True)
 
 
-def test_le_metier_voulu_departage_les_metiers_du_profil():
+def test_le_metier_voulu_reconnu_est_affiche_a_part():
     o = Orientation(METIERS, encodeur=FauxEncodeur())
-    sans = o.orienter(analyse("sceptique", "batisseur"), entree()).principal.metier.titre
-    avec = o.orienter(analyse("sceptique", "batisseur"), entree(job_voulu="Data analyst")).principal.metier.titre
-    assert sans != "Data analyst" and avec == "Data analyst"
+    resultat = o.orienter(analyse("sceptique", "batisseur"), entree(job_voulu="Data analyst"))
+    assert resultat.vise.metier.titre == "Data analyst"
+    assert resultat.choix_affiches[0] is resultat.vise
+    autres = [c.metier.id for c in resultat.choix_affiches[1:]]
+    assert "data-analyst" not in autres  # pas répété dans les autres pistes
 
 
 def test_le_texte_ne_fait_pas_passer_un_autre_profil_devant():
@@ -255,3 +257,83 @@ def test_piste_etranger_respecte_les_moyens_quand_c_est_possible():
                                       entree(mobilite="etranger", diplome="sans", budget="aucun"))
     piste = r.etranger or next(c for c in r.choix_affiches if c.metier.lieu == "etranger")
     assert piste.voie.niveau_requis == "sans" and piste.voie.cout in ("finance", "moins_1000") or r.assouplissements
+
+
+# --- Le métier visé ----------------------------------------------------------------------------
+
+from app.orientation import NB_PROCHES, correspondance_nom, _normaliser, _noms  # noqa: E402
+from app.generation import texte_job_voulu  # noqa: E402
+
+
+@pytest.mark.parametrize("texte, attendu", [
+    ("agent immobilier international", "negociateur-immobilier"),
+    ("Agent immo", "negociateur-immobilier"),
+    ("travailler dans l'immobilier à l'étranger", "negociateur-immobilier"),
+    ("je voudrais devenir boulangère", "boulanger"),
+    ("Pompier", "sapeur-pompier"),
+    ("ingénieur en cybersécurité", "analyste-cybersecurite"),
+    ("youtubeuse", "createur-de-contenu"),
+    ("faire des jeux vidéo", "game-designer"),
+    ("chef de projet informatique", "chef-de-projet"),
+    ("Volontaire international en entreprise", "volontaire-vie"),
+])
+def test_metier_vise_reconnu_par_son_nom(texte, attendu):
+    vise = Orientation(METIERS).trouver_vise(texte)
+    assert vise.par == "nom" and vise.metier.id == attendu
+
+
+@pytest.mark.parametrize("texte", ["prof d'anglais", "infirmière", "astronaute", "coiffeuse", "comptable",
+                                   "je veux changer de vie", "designer d'intérieur"])
+def test_metier_vise_absent_n_est_pas_force(texte):
+    # Sans modèle de sens : seul le nom compte, et ces métiers ne sont pas dans la liste.
+    vise = Orientation(METIERS).trouver_vise(texte)
+    assert vise.metier is None and vise.proches == []
+
+
+def test_un_nom_d_un_seul_mot_ne_compte_que_dans_un_texte_court():
+    boulanger = next(m for m in METIERS if m.id == "boulanger")
+    assert correspondance_nom(boulanger, "boulanger")
+    assert not correspondance_nom(boulanger, "travailler avec un boulanger et un fromager en ville le matin")
+
+
+def test_aucun_alias_ne_designe_deux_metiers():
+    vu = {}
+    for m in METIERS:
+        for nom in _noms(m):
+            assert vu.setdefault(nom, m.id) == m.id, (nom, vu[nom], m.id)
+
+
+class EncodeurSynonyme:
+    """« toubib » pointe vers le médecin ; « vague » ne ressemble à rien."""
+
+    def __init__(self):
+        self.base = FauxEncodeur()
+
+    def encoder(self, textes):
+        return self.base.encoder([t.replace("toubib", "Médecin") for t in textes])
+
+
+def test_metier_vise_reconnu_par_le_sens_quand_c_est_net():
+    o = Orientation(METIERS, encodeur=EncodeurSynonyme())
+    vise = o.trouver_vise("toubib")
+    assert vise.par == "sens" and vise.metier.id in {"medecin", "medecin-urgentiste"}
+    flou = o.trouver_vise("quelque chose de vague")
+    assert flou.metier is None and len(flou.proches) <= NB_PROCHES
+
+
+def test_metier_vise_montre_meme_s_il_depasse_les_moyens():
+    o = Orientation(METIERS)
+    resultat = o.orienter(analyse("moraliste", "contemplatif"),
+                          entree(job_voulu="médecin", diplome="sans", delai="moins_6_mois"))
+    assert resultat.vise.metier.id == "medecin"
+    assert resultat.vise.ecarts  # « demande … », « dure … » : dit en clair
+
+
+def test_texte_job_voulu_dit_ce_qui_a_ete_fait():
+    o = Orientation(METIERS)
+    r = o.orienter(analyse("epicurien", "batisseur"), entree(job_voulu="agent immo"))
+    assert "Négociateur immobilier" in texte_job_voulu("agent immo", r.vise, [])
+    proche = next(m for m in METIERS if m.id == "aide-soignant")
+    absent = texte_job_voulu("infirmière", None, [proche])
+    assert "pas encore dans notre liste" in absent and "Aide-soignant" in absent
+    assert "onisep.fr" in texte_job_voulu("astronaute", None, [])

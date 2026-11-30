@@ -343,6 +343,8 @@ class Sortie(BaseModel):
     livre_a_lire: LivreConseille
     ecart_job_voulu: str | None = None
     metier_etranger: Metier | None = None  # seulement pour qui est prêt à partir (question Mobilité)
+    metier_vise: Metier | None = None      # le job voulu, reconnu dans le tableau : affiché en premier
+    proches_du_vise: list[str] = []        # job voulu non reconnu : titres des métiers les plus proches
 
 
 class Redaction(BaseModel):

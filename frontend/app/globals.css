@@ -168,6 +168,7 @@ button {
 
 .bloc { margin-bottom: 3rem; }
 .bloc h2 { font-size: 1rem; font-weight: 600; margin-bottom: 0.75rem; color: var(--encre-douce); }
+.bloc.vise { border-left: 3px solid var(--vert-de-gris); padding-left: 1.25rem; }
 .metier { font-size: 2rem; font-weight: 300; line-height: 1.2; margin-bottom: 0.75rem; }
 .alternatifs { list-style: none; padding: 0; margin: 0; }
 .alternatifs li { padding: 0.8rem 0; border-top: 1px solid var(--trait); }

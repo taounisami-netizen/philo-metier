@@ -144,7 +144,33 @@ la question Mobilité. Pour cette personne, si aucun des trois métiers choisis 
 l'étranger, le site ajoute une **piste à l'étranger** : le métier « etranger » le mieux noté
 parmi ceux qu'une voie rend accessibles avec ses moyens (à défaut, le mieux noté).
 
-**7. S'informer.** Chaque métier porte des liens vers sa fiche ONISEP (études, accès,
+**7. Le métier visé.** Si l'utilisateur écrit le métier qu'il veut faire, le site cherche à le
+reconnaître dans le tableau, puis l'affiche **en premier**, avant les métiers tirés du profil
+(`trouver_vise` dans `orientation.py`).
+
+- *Par son nom.* On compare le texte (sans accents ni majuscules) au titre du métier et à ses
+  `alias`, écrits à la main dans `metiers.json` (« agent immo » → négociateur immobilier,
+  « youtubeuse » → créateur de contenu, féminins compris). Un nom de plusieurs mots doit
+  apparaître tel quel ; un nom d'un seul mot ne compte que si le texte a au plus 3 mots utiles
+  (« je voudrais devenir boulangère » oui ; sinon « prof d'anglais » deviendrait « professeur
+  des écoles »). Le nom le plus long gagne. Un test vérifie qu'aucun alias ne désigne deux
+  métiers. Les alias ne contiennent que des synonymes stricts : « infirmière » n'est **pas** un
+  alias d'aide-soignant, car c'est un autre métier, avec un autre diplôme.
+- *Par le sens*, à défaut. Le modèle d'embeddings compare le texte aux 103 métiers. On ne
+  retient le meilleur que si c'est net : similarité ≥ 0,865 **et** au moins 3,8 écarts-types
+  au-dessus de la moyenne. Seuils mesurés sur 30 formulations réelles : en dessous, le sens
+  seul confond (« infirmière » → médecin, « coiffeuse » → photographe).
+- *Non reconnu.* La page le dit : « … n'est pas encore dans notre liste de métiers », et cite
+  au plus 2 métiers proches (similarité ≥ 0,855 et 3 écarts-types : en dessous, on lisait
+  « plombier » → moniteur de plongée), sinon renvoie vers
+  onisep.fr. On ne remplace jamais le métier visé en silence.
+
+Le métier visé est montré **même s'il dépasse les moyens** : on prend la voie qui les dépasse le
+moins et les écarts sont écrits en rouge (« demande un bac+5… »). C'est la personne qui décide.
+Il n'est pas répété dans les autres pistes, et ses offres et formations passent en premier
+dans « Près de chez toi ». Claude explique ensuite ce qui l'en rapproche, sans rien changer.
+
+**8. S'informer.** Chaque métier porte des liens vers sa fiche ONISEP (études, accès,
 salaire de début), retrouvée par son identifiant dans le jeu de données officiel « Idéo-Fiches
 métiers » de l'ONISEP (data.gouv.fr) ; à défaut, vers un site officiel (Business France pour
 le VIE, France Volontaires, CNED…). L'API refuse tout lien vers un autre site (test). Pas de

@@ -251,6 +251,21 @@ def _acces(choix: Choix) -> AccesMetier:
                        rythme=LIBELLES_RYTHME[v.rythme], ecarts=choix.ecarts)
 
 
+def texte_job_voulu(job_voulu: str, vise: Choix | None, proches: list) -> str:
+    """Ce que le site a fait du métier visé, en clair (remplacé ensuite par le texte de Claude)."""
+    if vise:
+        texte = (f"Tu vises « {job_voulu} » : dans notre liste, c'est le métier « {vise.metier.titre} ». "
+                 "On te le montre en premier, avec la voie d'accès la plus réaliste pour toi")
+        texte += (". Elle dépasse certains de tes moyens : c'est indiqué en rouge." if vise.ecarts else ".")
+        return texte + " Plus bas, d'autres pistes tirées de tes réponses."
+    texte = f"« {job_voulu} » n'est pas encore dans notre liste de métiers"
+    if proches:
+        titres = " et ".join(f"« {m.titre} »" for m in proches)
+        return f"{texte}. {'Le plus proche' if len(proches) == 1 else 'Les plus proches'} : {titres}. Les pistes ci-dessous viennent de tes réponses."
+    return (f"{texte}, et aucun ne s'en approche assez pour te le proposer à la place. Les pistes ci-dessous "
+            "viennent de tes réponses ; pour ce métier, cherche sa fiche sur onisep.fr.")
+
+
 def _meme_titre(a: str, b: str) -> bool:
     simplifier = lambda t: " ".join(t.lower().replace("’", "'").split())
     return simplifier(a) == simplifier(b)
@@ -273,9 +288,9 @@ def sortie_calculee(grille: Grille, entree: Entree, analyse: AnalyseProfil, pass
         return f"Une piste réaliste avec tes moyens. {choix.metier.description}"
 
     ecart = None
+    vise, recherche = orientation.vise, orientation.recherche_vise
     if entree.job_voulu:
-        ecart = (f"Tu vises « {entree.job_voulu} ». Le calcul te rapproche plutôt du métier de "
-                 f"{principal.metier.titre.lower()} : compare ce que ces deux métiers demandent au quotidien.")
+        ecart = texte_job_voulu(entree.job_voulu, vise, recherche.proches if recherche else [])
     def fiche(choix: Choix, pourquoi: str) -> Metier:
         return Metier(id=choix.metier.id, titre=choix.metier.titre, pourquoi=pourquoi, acces=_acces(choix),
                       liens=choix.metier.liens)
@@ -289,6 +304,8 @@ def sortie_calculee(grille: Grille, entree: Entree, analyse: AnalyseProfil, pass
                                f"Ton trait dominant : {dominant.trait_dominant.lower()}. {principal.metier.description}"),
         metiers_alternatifs=[fiche(c, pourquoi_alt(c)) for c in (alt_dominant, alt_secondaire)],
         metier_etranger=etranger,
+        metier_vise=fiche(vise, vise.metier.description) if vise else None,
+        proches_du_vise=[m.titre for m in recherche.proches] if recherche and not vise else [],
         citation=citation,
         livre_a_lire=LivreConseille(titre=livre.titre, auteur=livre.auteur,
                                     pourquoi="C'est un texte de référence de ton profil."),
@@ -304,9 +321,9 @@ CONSIGNES = """Tu es un conseiller d'orientation qui connaît très bien la phil
 tu tutoies l'utilisateur, avec un ton chaleureux et précis, sans flatterie.
 
 Un algorithme a DÉJÀ fait les choix, à partir du questionnaire et des moyens de l'utilisateur : son \
-profil philosophique, un métier principal et deux métiers alternatifs (chacun avec la voie d'accès la \
-plus réaliste pour lui), une citation tirée d'un livre et un livre à lire. Tu ne changes AUCUN de ces \
-choix : tu les expliques.
+profil philosophique, le métier qu'il vise s'il a pu le reconnaître, un métier principal et deux \
+métiers alternatifs (chacun avec la voie d'accès la plus réaliste pour lui), une citation tirée d'un \
+livre et un livre à lire. Tu ne changes AUCUN de ces choix : tu les expliques.
 
 Rends ton travail en appelant OBLIGATOIREMENT l'outil rediger_resultat, sans écrire de texte autour. \
 Ses champs ont cette forme :
@@ -350,8 +367,12 @@ et "pourquoi_toi" qui relie la piste à son profil et à ses réponses ;
   - "recommandation" : LA piste que tu conseilles, en tranchant, et pourquoi elle lui ressemble ;
   - "risques" : 1 à 3 risques ou points à vérifier (par exemple : « vérifie le coût exact sur \
 moncompteformation.gouv.fr »).
-- "ecart_job_voulu" : seulement si un job voulu est indiqué (2 phrases : ce qui le rapproche et ce qui \
-l'éloigne du métier principal) ; sinon null.
+- "ecart_job_voulu" : seulement si un job voulu est indiqué ; sinon null. Si l'algorithme l'a \
+reconnu (ligne « Métier visé »), 2 phrases : ce qui, dans son profil et ses réponses, le rapproche de \
+ce métier, puis ce que demande la voie d'accès indiquée (si elle dépasse ses moyens, dis-le \
+franchement). S'il n'est pas reconnu, dis-le clairement en une phrase, cite les métiers proches donnés \
+s'il y en a, puis une phrase sur ce qui le rapproche ou l'éloigne du métier principal. N'écris jamais \
+qu'un métier est dans la liste s'il n'y est pas.
 """
 
 
@@ -386,6 +407,17 @@ def _ligne_metier(etiquette: str, choix: Choix) -> str:
                if acces.ecarts else ""))
 
 
+def _ligne_vise(entree: Entree, orientation: ResultatOrientation) -> str:
+    if not entree.job_voulu:
+        return ""
+    if orientation.vise:
+        return _ligne_metier("Métier visé (reconnu, affiché en premier)", orientation.vise) + "\n"
+    proches = orientation.recherche_vise.proches if orientation.recherche_vise else []
+    return ("Métier visé : pas dans la liste"
+            + (f" ; les plus proches : {', '.join(m.titre for m in proches)}" if proches else " ; aucun métier proche")
+            + "\n")
+
+
 def message_utilisateur(grille: Grille, entree: Entree, analyse: AnalyseProfil, reponses: list[Reponse],
                         sortie: Sortie, orientation: ResultatOrientation, passage_cite: dict) -> str:
     dominant = grille.profil(analyse.dominant)
@@ -415,7 +447,7 @@ Secondaire : {secondaire.nom} — {secondaire.trait_dominant}{" (profil mixte : 
 Scores : {scores}
 
 CHOIX DE L'ALGORITHME (à expliquer, pas à modifier)
-{note_assouplie}{_ligne_metier("Métier principal", orientation.principal)}
+{_ligne_vise(entree, orientation)}{note_assouplie}{_ligne_metier("Métier principal", orientation.principal)}
 {_ligne_metier("Alternative 1", orientation.alternatifs[0])}
 {_ligne_metier("Alternative 2", orientation.alternatifs[1])}
 {_ligne_metier("Piste à l'étranger (affichée à part, sans texte de ta part)", orientation.etranger) if orientation.etranger else ""}

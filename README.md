@@ -47,7 +47,7 @@ flowchart LR
 | Rédaction | API Claude (Anthropic) | Expliquer les choix et répondre à la problématique, sans rien choisir |
 | Offres et formations | API Apprentissage (La bonne alternance), Géoplateforme IGN, httpx | Offres d'alternance et formations près de chez l'utilisateur, sources citées ([docs/SOURCES.md](docs/SOURCES.md)) |
 | Corpus | Wikisource, Projet Gutenberg | Textes de philosophie du domaine public |
-| Tests | pytest | 215 tests (calcul, orientation, offres et formations, citations, ingestion, encodeur, API, sécurité, situation) |
+| Tests | pytest | 238 tests (calcul, orientation, offres et formations, citations, ingestion, encodeur, API, sécurité, situation) |
 
 ## Les choix techniques
 

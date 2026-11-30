@@ -308,3 +308,67 @@ button {
 .comparaison thead .type { display: block; font-size: 0.8rem; color: var(--encre-douce); }
 .comparaison thead .nom { display: block; font-weight: 600; margin: 0.15rem 0; }
 .comparaison .sources p { margin: 0.5rem 0 0; }
+
+/* --- Page de résultat : deux colonnes sur ordinateur ------------------------------------
+   À gauche, qui tu es (profil, citation, scores, livre), qui reste en vue en défilant.
+   À droite, ce que tu peux faire : métiers en cartes, offres, comparaison, ta question.
+   Chaque carte ne montre d'abord qu'une phrase et des étiquettes ; le reste s'ouvre au clic. */
+.page-large { max-width: 78rem; }
+
+@media (min-width: 1000px) {
+  /* Sur mobile, l'ordre du code : profil, métiers, puis scores et livre. Sur ordinateur, profil et
+     suite à gauche, métiers à droite sur toute la hauteur (la dernière ligne absorbe l'excédent). */
+  .resultat { display: grid; grid-template-columns: minmax(17rem, 21rem) minmax(0, 1fr); grid-template-rows: auto auto 1fr; column-gap: 4rem; align-items: start; }
+  .colonne-profil { grid-column: 1; grid-row: 1; }
+  .colonne-suite { grid-column: 1; grid-row: 2; }
+  .colonne-metiers { grid-column: 2; grid-row: 1 / span 3; }
+}
+@media (max-width: 999px) { .colonne-suite { margin-top: 3rem; border-top: 1px solid var(--trait); padding-top: 2rem; } }
+.colonne-profil h1.profil { font-size: clamp(2.2rem, 4vw, 2.8rem); }
+.colonne-profil .trait { font-size: 1.05rem; }
+.colonne-profil .citation { margin: 1.5rem 0 2.5rem; }
+.colonne-profil .citation blockquote { font-size: 1.15rem; }
+.colonne-suite .bloc { margin-bottom: 2rem; }
+.colonne-suite .scores li { grid-template-columns: 8.5rem 1fr 2.5rem; font-size: 0.9rem; }
+@media (max-width: 999px) { .colonne-profil { margin-bottom: 2.5rem; } .colonne-profil .citation { margin-bottom: 0; } }
+
+.titre-colonne { font-size: 1.9rem; font-weight: 300; margin: 0 0 1.25rem; }
+.note-vise { font-size: 1rem; color: var(--encre-douce); border-left: 3px solid var(--trait); padding-left: 1rem; }
+
+.grille-metiers { display: grid; grid-template-columns: repeat(auto-fill, minmax(16.5rem, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
+.carte-metier {
+  background: var(--carte); border: 1px solid var(--trait); border-radius: 6px; padding: 1rem 1.2rem 0.9rem;
+  display: flex; flex-direction: column;
+}
+.carte-metier.principale { grid-column: 1 / -1; border-left: 3px solid var(--vert-de-gris); padding: 1.3rem 1.5rem 1.1rem; }
+.carte-metier .etiquette { font-size: 0.85rem; color: var(--encre-douce); margin: 0 0 0.2rem; }
+.carte-metier h3 { font-size: 1.35rem; font-weight: 600; line-height: 1.2; margin: 0 0 0.5rem; }
+.carte-metier.principale h3 { font-size: 2rem; font-weight: 300; }
+.carte-metier .resume { font-size: 1rem; line-height: 1.5; margin: 0 0 0.75rem; }
+.carte-metier.principale .resume { font-size: 1.1rem; max-width: 40rem; }
+.carte-metier .plus { margin-top: auto; }
+
+.faits { list-style: none; padding: 0; margin: 0 0 0.75rem; display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.faits li { font-size: 0.82rem; line-height: 1.3; padding: 0.2rem 0.6rem; border-radius: 999px; background: var(--choisi); color: var(--vert-de-gris-fonce); }
+.faits li.ecart { background: #f3e3df; color: var(--erreur); }
+
+details.plus > summary { cursor: pointer; font-size: 0.9rem; color: var(--vert-de-gris-fonce); list-style: none; }
+details.plus > summary::-webkit-details-marker { display: none; }
+details.plus > summary::before { content: "+ "; }
+details.plus[open] > summary::before { content: "− "; }
+details.plus > summary:focus-visible { outline: 2px solid var(--vert-de-gris); outline-offset: 2px; }
+details.plus[open] > summary { margin-bottom: 0.5rem; }
+details.plus > p { font-size: 0.95rem; }
+.colonne-suite details.plus > summary { font-size: 1rem; font-weight: 600; color: var(--encre-douce); }
+
+/* Offres et formations en grille dans la colonne large */
+.page-large .cartes { display: grid; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); gap: 0.6rem 1rem; padding: 0; list-style: none; }
+.page-large .carte-opportunite { margin-bottom: 0; }
+/* Dans la colonne large, la comparaison tient déjà : pas besoin d'en sortir. */
+.page-large .comparaison { width: auto; margin-left: 0; }
+.page-large .opportunites .sources, .page-large .note-demo { max-width: 46rem; }
+
+.page-large .carte-opportunite { background: var(--carte); border: 1px solid var(--trait); border-left: 2px solid var(--trait); border-radius: 6px; padding: 0.75rem 0.9rem; }
+.page-large .opportunites { margin-top: 2.5rem; }
+.page-large .opportunites > h2 { font-size: 1.6rem; font-weight: 300; color: var(--encre); margin-bottom: 0.75rem; }
+.page-large .problematique { margin-top: 2.5rem; }

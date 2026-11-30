@@ -175,6 +175,14 @@ export type Formation = {
   adresse?: string | null;
   duree_mois?: number | null;
 };
+export type Recruteur = {
+  nom: string;
+  ville: string;
+  distance_km: number | null;
+  secteur: string | null;
+  taille: string | null;
+  url: string | null;
+};
 export type OpportunitesMetier = {
   metier_id: string;
   titre: string;
@@ -183,6 +191,8 @@ export type OpportunitesMetier = {
   nb_offres: number;
   nb_formations: number;
   nb_recruteurs: number;
+  recruteurs?: Recruteur[];
+  rayon_km?: number | null;
   voir_plus: string | null;
   message: string | null;
 };

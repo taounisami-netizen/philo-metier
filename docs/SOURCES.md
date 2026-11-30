@@ -48,6 +48,14 @@ flowchart LR
 
 Le site en garde 5 offres et 3 formations par métier, et donne le lien vers la même recherche complète sur La bonne alternance.
 
+## Quand il n'y a pas d'offre
+
+- **Entreprises qui recrutent des alternants.** La bonne alternance repère les entreprises qui embauchent souvent des
+  alternants dans un métier, même sans offre publiée. Le site montre les 3 plus proches (nom, ville, secteur, taille)
+  avec un lien pour candidater spontanément, et leur nombre total.
+- **Élargissement automatique.** S'il n'y a rien (ni offre, ni formation, ni entreprise) dans le rayon choisi, le site
+  recommence tout seul à 60 km, puis à 100 km, et le dit (« Rien dans un rayon de 30 km : le site a élargi à 60 km »).
+
 ## Étage 3 : comparer
 
 Sur chaque offre ou formation, « + comparer » l'ajoute à une comparaison (4 au plus). Une barre reste en bas de l'écran

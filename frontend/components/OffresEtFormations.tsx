@@ -17,6 +17,7 @@ import {
   type Offre,
   type Opportunites,
   type OpportunitesMetier,
+  type Recruteur,
 } from "@/lib/api";
 import Comparaison, { MAX_COMPARES, type Choix } from "./Comparaison";
 
@@ -244,6 +245,30 @@ function CarteFormation({ f, comparer }: { f: Formation; comparer: Basculer }) {
   );
 }
 
+function CarteRecruteur({ r }: { r: Recruteur }) {
+  return (
+    <li className="carte-opportunite">
+      <p className="intitule">{r.nom}</p>
+      <p className="details">
+        {[r.ville, distance(r.distance_km)].filter(Boolean).join(" · ")}
+        {(r.secteur || r.taille) && (
+          <>
+            <br />
+            {[r.secteur, r.taille].filter(Boolean).join(" · ")}
+          </>
+        )}
+      </p>
+      {r.url && (
+        <p className="provenance">
+          <a href={r.url} target="_blank" rel="noopener noreferrer">
+            Candidater spontanément
+          </a>
+        </p>
+      )}
+    </li>
+  );
+}
+
 export const cleOffre = (metier: string, o: Offre) => `o|${metier}|${o.titre}|${o.entreprise}|${o.ville}`;
 export const cleFormation = (metier: string, f: Formation) => `f|${metier}|${f.intitule}|${f.organisme}|${f.ville}`;
 
@@ -255,9 +280,18 @@ function BlocMetier({ m, ouvert, selection, basculer }: {
 }) {
   const complet = selection.length >= MAX_COMPARES;
   const choisi = (cle: string) => selection.some((c) => c.cle === cle);
-  const resume = m.message && !m.offres.length && !m.formations.length
+  const recruteurs = m.recruteurs ?? [];
+  const vide = !m.offres.length && !m.formations.length && !recruteurs.length;
+  const pluriel = (n: number, mot: string) => `${n} ${mot}${n > 1 ? "s" : ""}`;
+  const resume = vide
     ? ""
-    : ` : ${m.nb_offres} offre${m.nb_offres > 1 ? "s" : ""}, ${m.nb_formations} formation${m.nb_formations > 1 ? "s" : ""}`;
+    : ` : ${[
+        pluriel(m.nb_offres, "offre"),
+        pluriel(m.nb_formations, "formation"),
+        m.nb_recruteurs ? pluriel(m.nb_recruteurs, "entreprise") + " qui recrute" + (m.nb_recruteurs > 1 ? "nt" : "") : null,
+      ]
+        .filter(Boolean)
+        .join(", ")}`;
   return (
     <details className="opportunites-metier" open={ouvert}>
       <summary>
@@ -292,20 +326,28 @@ function BlocMetier({ m, ouvert, selection, basculer }: {
           </ul>
         </>
       )}
-      {m.voir_plus && (m.nb_offres > m.offres.length || m.nb_formations > m.formations.length || m.nb_recruteurs > 0) && (
-        <p className="petite">
-          <a href={m.voir_plus} target="_blank" rel="noopener noreferrer">
-            Tout voir sur La bonne alternance
-          </a>
-          {m.nb_recruteurs > 0 && (
-            <span className="douce">
-              {" "}
-              (dont {m.nb_recruteurs} entreprise{m.nb_recruteurs > 1 ? "s" : ""} qui recrute{m.nb_recruteurs > 1 ? "nt" : ""} des
-              alternants sans offre publiée : la candidature spontanée y est possible)
-            </span>
-          )}
-        </p>
+      {recruteurs.length > 0 && (
+        <>
+          <h3>Entreprises qui recrutent des alternants</h3>
+          <p className="douce petite">
+            Pas d'offre publiée en ce moment, mais elles en embauchent souvent dans ce métier : une candidature
+            spontanée a ses chances.
+          </p>
+          <ul className="cartes">
+            {recruteurs.map((r) => (
+              <CarteRecruteur key={`${r.nom}-${r.ville}`} r={r} />
+            ))}
+          </ul>
+        </>
       )}
+      {m.voir_plus &&
+        (m.nb_offres > m.offres.length || m.nb_formations > m.formations.length || m.nb_recruteurs > recruteurs.length) && (
+          <p className="petite">
+            <a href={m.voir_plus} target="_blank" rel="noopener noreferrer">
+              Tout voir sur La bonne alternance
+            </a>
+          </p>
+        )}
     </details>
   );
 }

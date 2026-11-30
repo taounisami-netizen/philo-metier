@@ -34,7 +34,9 @@ URL_SITE_LBA = "https://labonnealternance.apprentissage.beta.gouv.fr"
 URL_GEOCODAGE = "https://data.geopf.fr/geocodage/search"
 DELAI = 10.0              # secondes par appel : au-delà, on affiche ce qu'on a
 DUREE_CACHE = 30 * 60     # secondes
-NB_OFFRES, NB_FORMATIONS = 5, 3
+NB_OFFRES, NB_FORMATIONS, NB_RECRUTEURS = 5, 3, 3
+# Rien dans le rayon demandé : le site élargit tout seul (une fois par palier), plutôt que de demander un clic.
+PALIERS_ELARGIS = (60, 100)
 
 NIVEAUX = {"3": "CAP", "4": "Bac", "5": "Bac +2", "6": "Bac +3", "7": "Bac +5"}
 TYPES_CONTRAT = {"Apprentissage": "apprentissage", "Professionnalisation": "professionnalisation"}
@@ -78,6 +80,17 @@ class Formation(BaseModel):
     duree_mois: int | None = None      # durée indicative du cycle
 
 
+class Recruteur(BaseModel):
+    """Entreprise qui recrute souvent des alternants dans ce métier, sans offre publiée en ce moment :
+    la candidature spontanée y a de bonnes chances (algorithme de La bonne alternance)."""
+    nom: str
+    ville: str
+    distance_km: float | None = None
+    secteur: str | None = None          # activité (code NAF)
+    taille: str | None = None           # « 10-19 » salariés…
+    url: str | None = None              # page La bonne alternance pour candidater
+
+
 class OpportunitesMetier(BaseModel):
     metier_id: str
     titre: str
@@ -86,6 +99,8 @@ class OpportunitesMetier(BaseModel):
     nb_offres: int = 0                 # avant de garder les NB_OFFRES premières
     nb_formations: int = 0
     nb_recruteurs: int = 0             # entreprises qui recrutent des alternants sans offre publiée
+    recruteurs: list[Recruteur] = []   # les NB_RECRUTEURS plus proches
+    rayon_km: int | None = None        # rayon réellement utilisé (plus grand si le site a dû élargir)
     voir_plus: str | None = None       # même recherche sur La bonne alternance
     message: str | None = None         # pourquoi il n'y a rien à montrer, le cas échéant
 
@@ -224,6 +239,23 @@ def offre_depuis(brut: dict, lat: float, lon: float) -> Offre | None:
         duree_mois=duree if isinstance(duree, int) and 0 < duree <= 60 else None,
         source="La bonne alternance" if not partenaire or partenaire.lower().startswith(("offres_emploi_lba", "la bonne"))
         else partenaire,
+    )
+
+
+def recruteur_depuis(brut: dict, lat: float, lon: float) -> Recruteur | None:
+    lieu = _get(brut, "workplace", "location") or {}
+    nom = (_texte(_get(brut, "workplace", "brand")) or _texte(_get(brut, "workplace", "name"))
+           or _texte(_get(brut, "workplace", "legal_name")))
+    if not nom:
+        return None
+    position = _coord(lieu.get("geopoint"))
+    taille = _texte(_get(brut, "workplace", "size"), 20)
+    return Recruteur(
+        nom=nom, ville=_ville(_get(lieu, "address")),
+        distance_km=round(distance_km(lat, lon, *position), 1) if position else None,
+        secteur=_texte(_get(brut, "workplace", "domain", "naf", "label"), 80),
+        taille=f"{taille} salariés" if taille and any(c.isdigit() for c in taille) else None,
+        url=_url_sure(_get(brut, "apply", "url")),
     )
 
 
@@ -380,7 +412,10 @@ class ServiceOpportunites:
             offres = [o for b in offres_brutes.get("jobs", []) if isinstance(b, dict) and (o := offre_depuis(b, lat, lon))]
             offres = classer_offres(offres)
             resultat.offres, resultat.nb_offres = offres[:NB_OFFRES], len(offres)
-            resultat.nb_recruteurs = len(offres_brutes.get("recruiters", []) or [])
+            recruteurs = [r for b in offres_brutes.get("recruiters", []) or []
+                          if isinstance(b, dict) and (r := recruteur_depuis(b, lat, lon))]
+            recruteurs.sort(key=lambda r: (r.distance_km if r.distance_km is not None else 1e6, r.nom))
+            resultat.nb_recruteurs, resultat.recruteurs = len(recruteurs), recruteurs[:NB_RECRUTEURS]
         if not isinstance(formations_brutes, Exception):
             aujourd_hui = date.today()
             formations = [f for b in formations_brutes.get("data", []) if isinstance(b, dict)
@@ -388,8 +423,22 @@ class ServiceOpportunites:
             formations = classer_formations(formations)
             resultat.formations, resultat.nb_formations = formations[:NB_FORMATIONS], len(formations)
         resultat.voir_plus = lien_voir_plus(romes, lat, lon, rayon)
-        if not resultat.offres and not resultat.formations:
-            resultat.message = f"Rien dans un rayon de {rayon} km pour l'instant : élargis le rayon."
+        resultat.rayon_km = rayon
+        if not resultat.offres and not resultat.formations and not resultat.recruteurs:
+            resultat.message = f"Rien dans un rayon de {rayon} km pour l'instant."
+        return resultat
+
+    async def pour_metier_elargi(self, client, fiche, lat: float, lon: float, rayon: int) -> OpportunitesMetier:
+        """Cherche dans le rayon demandé ; s'il n'y a rien, élargit tout seul (60, puis 100 km) et le dit."""
+        resultat = await self.pour_metier(client, fiche.id, fiche.titre, fiche.romes, lat, lon, rayon)
+        for palier in PALIERS_ELARGIS:
+            vide = not resultat.offres and not resultat.formations and not resultat.recruteurs
+            if not vide or not fiche.romes or palier <= rayon:
+                continue
+            resultat = await self.pour_metier(client, fiche.id, fiche.titre, fiche.romes, lat, lon, palier)
+            resultat.message = (f"Rien dans un rayon de {rayon} km : le site a élargi à {palier} km."
+                                if resultat.offres or resultat.formations or resultat.recruteurs
+                                else f"Rien jusqu'à {palier} km pour l'instant.")
         return resultat
 
     async def rechercher(self, demande: DemandeOpportunites, metiers: dict) -> Opportunites:
@@ -400,7 +449,7 @@ class ServiceOpportunites:
                                 metiers=[OpportunitesMetier(metier_id=f.id, titre=f.titre) for f in fiches])
         async with self._client() as client:
             resultats = await asyncio.gather(*(
-                self.pour_metier(client, f.id, f.titre, f.romes, demande.latitude, demande.longitude, demande.rayon_km)
+                self.pour_metier_elargi(client, f, demande.latitude, demande.longitude, demande.rayon_km)
                 for f in fiches), return_exceptions=True)
         sortie, panne = [], False
         for f, r in zip(fiches, resultats):

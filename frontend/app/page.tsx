@@ -10,6 +10,7 @@ import {
   type ChampSituation,
   type Entree,
   type Lien,
+  type Metier,
   type Questionnaire,
   type Redaction,
   type Reponse,
@@ -123,7 +124,7 @@ export default function Page() {
   }
 
   return (
-    <main className="page">
+    <main className={etape === "resultat" && resultat ? "page page-large" : "page"}>
       {etape === "accueil" && (
         <Accueil
           entree={entree}
@@ -478,7 +479,7 @@ function Problematique({
 }) {
   return (
     <section className="bloc problematique">
-      <h2>Ta problématique</h2>
+      <h2>Ta question</h2>
       <p className="question-posee">« {question} »</p>
       {!reponse && etat === "attente" && (
         <p className="douce en-cours">Le site analyse ta problématique avec tes moyens…</p>
@@ -491,59 +492,111 @@ function Problematique({
       )}
       {reponse && (
         <div className="apparition">
-          <p>{reponse.diagnostic}</p>
           <div className="recommandation">
             <h3>Ce que je te conseille</h3>
             <p>{reponse.recommandation}</p>
           </div>
-          <ol className="pistes">
-            {reponse.options.map((o) => (
-              <li key={o.titre}>
-                <h3>{o.titre}</h3>
-                <dl>
-                  <dt>Durée</dt>
-                  <dd>{o.duree}</dd>
-                  <dt>Coût</dt>
-                  <dd>{o.cout}</dd>
-                  <dt>Financements</dt>
-                  <dd>{o.financements}</dd>
-                </dl>
-                <p>{o.pourquoi_toi}</p>
-                <p className="sous-titre">Pour commencer cette semaine</p>
-                <ul>
-                  {o.premieres_etapes.map((etape) => (
-                    <li key={etape}>{etape}</li>
-                  ))}
-                </ul>
-              </li>
-            ))}
-          </ol>
-          <div className="risques">
-            <p className="sous-titre">À vérifier avant de te lancer</p>
-            <ul>
-              {reponse.risques.map((r) => (
-                <li key={r}>{r}</li>
+          <details className="plus">
+            <summary>Voir le détail : {reponse.options.length} pistes, coûts, premières étapes</summary>
+            <p>{reponse.diagnostic}</p>
+            <ol className="pistes">
+              {reponse.options.map((o) => (
+                <li key={o.titre}>
+                  <h3>{o.titre}</h3>
+                  <dl>
+                    <dt>Durée</dt>
+                    <dd>{o.duree}</dd>
+                    <dt>Coût</dt>
+                    <dd>{o.cout}</dd>
+                    <dt>Financements</dt>
+                    <dd>{o.financements}</dd>
+                  </dl>
+                  <p>{o.pourquoi_toi}</p>
+                  <p className="sous-titre">Pour commencer cette semaine</p>
+                  <ul>
+                    {o.premieres_etapes.map((etape) => (
+                      <li key={etape}>{etape}</li>
+                    ))}
+                  </ul>
+                </li>
               ))}
-            </ul>
-          </div>
+            </ol>
+            <div className="risques">
+              <p className="sous-titre">À vérifier avant de te lancer</p>
+              <ul>
+                {reponse.risques.map((r) => (
+                  <li key={r}>{r}</li>
+                ))}
+              </ul>
+            </div>
+          </details>
         </div>
       )}
     </section>
   );
 }
 
+// Ce qu'il faut savoir d'une voie d'accès, en étiquettes courtes : durée, coût, rythme.
+function Faits({ acces }: { acces: Acces | null }) {
+  if (!acces) return null;
+  const court = (t: string) => t.split(/[(:]/)[0].trim();
+  const faits = [acces.duree, court(acces.cout), acces.rythme ? court(acces.rythme) : null].filter(Boolean) as string[];
+  return (
+    <ul className="faits">
+      {faits.map((f) => (
+        <li key={f}>{f}</li>
+      ))}
+      {acces.ecarts.map((e) => (
+        <li key={e} className="ecart">
+          {e}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function VoieAcces({ acces }: { acces: Acces | null }) {
   if (!acces) return null;
   return (
-    <>
-      <p className="acces">
-        Pour y accéder : {acces.voie}, {acces.duree}
-        {acces.rythme ? `, ${acces.rythme}` : ""}, {acces.cout}.
-      </p>
-      {acces.ecarts.length > 0 && (
-        <p className="acces ecart">À savoir : cette voie {acces.ecarts.join(", et ")}.</p>
-      )}
-    </>
+    <p className="acces">
+      Comment : {acces.voie}, {acces.duree}
+      {acces.rythme ? `, ${acces.rythme}` : ""}, {acces.cout}.
+    </p>
+  );
+}
+
+// La première phrase seulement : le reste attend dans « En savoir plus ».
+function premierePhrase(t: string): string {
+  const m = t.match(/^.+?[.!?…](?=\s|$)/);
+  return m ? m[0] : t;
+}
+
+function CarteMetier({
+  etiquette,
+  metier,
+  texte,
+  principale = false,
+}: {
+  etiquette: string;
+  metier: Metier;
+  texte: string;
+  principale?: boolean;
+}) {
+  const resume = premierePhrase(texte);
+  const reste = texte.slice(resume.length).trim();
+  return (
+    <article className={principale ? "carte-metier principale" : "carte-metier"}>
+      <p className="etiquette">{etiquette}</p>
+      <h3>{metier.titre}</h3>
+      <p className="resume">{resume}</p>
+      <Faits acces={metier.acces} />
+      <details className="plus">
+        <summary>En savoir plus</summary>
+        {reste && <p>{reste}</p>}
+        <VoieAcces acces={metier.acces} />
+        <Liens liens={metier.liens} />
+      </details>
+    </article>
   );
 }
 
@@ -588,166 +641,160 @@ function PageResultat({
   const secondaire = PART_DE[profil.secondaire];
   const ecart = redaction?.ecart_job_voulu ?? sortie.ecart_job_voulu;
 
+  const vise = sortie.metier_vise;
   return (
     <article className="resultat">
-      <p className="douce">Ton profil</p>
-      <h1 className="profil">{resultat.nom_profil}</h1>
-      <p className="trait">
-        {resultat.trait_dominant}
-        {profil.mixte && secondaire
-          ? profil.ecart === 0
-            ? `, et une part ${secondaire} tout aussi forte : tes réponses donnent exactement le même score aux deux`
-            : `, avec une forte part ${secondaire}`
-          : ""}
-      </p>
-      {etatRedaction === "attente" && (
-        <p className="en-cours douce" role="status">
-          Ton résultat est prêt. Le site rédige en ce moment des explications rien que pour toi : elles apparaîtront
-          ici d'ici une trentaine de secondes.
+      <header className="colonne-profil">
+        <p className="douce">Ton profil</p>
+        <h1 className="profil">{resultat.nom_profil}</h1>
+        <p className="trait">
+          {resultat.trait_dominant}
+          {profil.mixte && secondaire
+            ? profil.ecart === 0
+              ? `, et une part ${secondaire} tout aussi forte`
+              : `, avec une forte part ${secondaire}`
+            : ""}
         </p>
-      )}
+        {etatRedaction === "attente" && (
+          <p className="en-cours douce petite" role="status">
+            Le site rédige tes explications : elles arrivent d'ici une trentaine de secondes.
+          </p>
+        )}
 
-      <figure className="citation">
-        <blockquote>« {sortie.citation.texte} »</blockquote>
-        <figcaption>
-          {sortie.citation.auteur}, <cite>{sortie.citation.livre}</cite>
-          {sortie.citation.url && (
-            <>
-              {" "}
-              (
-              <a href={sortie.citation.url} target="_blank" rel="noopener noreferrer">
-                lire le passage
-              </a>
-              )
-            </>
+        <figure className="citation">
+          <blockquote>« {sortie.citation.texte} »</blockquote>
+          <figcaption>
+            {sortie.citation.auteur}, <cite>{sortie.citation.livre}</cite>
+            {sortie.citation.url && (
+              <>
+                {" "}
+                (
+                <a href={sortie.citation.url} target="_blank" rel="noopener noreferrer">
+                  lire le passage
+                </a>
+                )
+              </>
+            )}
+          </figcaption>
+        </figure>
+      </header>
+
+
+      <div className="colonne-metiers">
+        <h2 className="titre-colonne">Tes métiers</h2>
+
+        {resultat.entree.job_voulu && !vise && ecart && (
+          <p className="note-vise">
+            <Texte calcule={sortie.ecart_job_voulu ?? ""} redige={redaction?.ecart_job_voulu} />
+          </p>
+        )}
+
+        <div className="grille-metiers">
+          {vise && (
+            <CarteMetier
+              principale
+              etiquette="Le métier que tu vises"
+              metier={vise}
+              texte={redaction?.ecart_job_voulu ?? vise.pourquoi}
+            />
           )}
-        </figcaption>
-      </figure>
-
-      {resultat.entree.situation?.problematique && (
-        <Problematique
-          question={resultat.entree.situation.problematique}
-          reponse={redaction?.reponse_problematique ?? null}
-          etat={etatRedaction}
-        />
-      )}
-
-      {resultat.entree.job_voulu && (
-        <section className="bloc vise">
-          {sortie.metier_vise ? (
-            <>
-              <h2>Le métier que tu vises</h2>
-              <p className="metier">{sortie.metier_vise.titre}</p>
-              <p>{sortie.metier_vise.pourquoi}</p>
-              <VoieAcces acces={sortie.metier_vise.acces} />
-              <Liens liens={sortie.metier_vise.liens} />
-            </>
-          ) : (
-            <h2>Le métier que tu vises : {resultat.entree.job_voulu}</h2>
+          <CarteMetier
+            principale={!vise}
+            etiquette={vise ? "Ce que tes réponses suggèrent" : "Le métier qui te ressemble le plus"}
+            metier={sortie.metier_principal}
+            texte={redaction?.pourquoi_metier_principal ?? sortie.metier_principal.pourquoi}
+          />
+          {sortie.metiers_alternatifs.map((m, i) => (
+            <CarteMetier
+              key={m.titre}
+              etiquette="Autre piste"
+              metier={m}
+              texte={redaction?.pourquoi_metiers_alternatifs[i] ?? m.pourquoi}
+            />
+          ))}
+          {sortie.metier_etranger && (
+            <CarteMetier
+              etiquette="Si tu pars à l'étranger"
+              metier={sortie.metier_etranger}
+              texte={sortie.metier_etranger.pourquoi}
+            />
           )}
-          {ecart && (
-            <p className="douce">
-              <Texte calcule={sortie.ecart_job_voulu ?? ""} redige={redaction?.ecart_job_voulu} />
-            </p>
-          )}
-        </section>
-      )}
-
-      <section className="bloc">
-        <h2>{sortie.metier_vise ? "Ce que tes réponses te suggèrent aussi" : "Le métier que tu aurais pu faire"}</h2>
-        <p className="metier">{sortie.metier_principal.titre}</p>
-        <p>
-          <Texte calcule={sortie.metier_principal.pourquoi} redige={redaction?.pourquoi_metier_principal} />
-        </p>
-        <VoieAcces acces={sortie.metier_principal.acces} />
-        <Liens liens={sortie.metier_principal.liens} />
+        </div>
         {resultat.assouplissements.length > 0 && (
           <p className="douce petite">
             Aucun métier ne tenait dans tous tes moyens : on a assoupli {resultat.assouplissements.join(", puis ")}.
           </p>
         )}
-      </section>
 
-      <section className="bloc">
-        <h2>Deux autres pistes</h2>
-        <ul className="alternatifs">
-          {sortie.metiers_alternatifs.map((m, i) => (
-            <li key={m.titre}>
-              <strong>{m.titre}.</strong> <Texte calcule={m.pourquoi} redige={redaction?.pourquoi_metiers_alternatifs[i]} />
-              <VoieAcces acces={m.acces} />
-              <Liens liens={m.liens} />
-            </li>
-          ))}
-        </ul>
-      </section>
+        {resultat.opportunites_possibles && (
+          <OffresEtFormations
+            metiers={[...(vise ? [vise] : []), sortie.metier_principal, ...sortie.metiers_alternatifs]
+              .map((m) => m.id)
+              .filter((id): id is string => !!id)}
+          />
+        )}
 
-      {resultat.opportunites_possibles && (
-        <OffresEtFormations
-          metiers={[...(sortie.metier_vise ? [sortie.metier_vise] : []), sortie.metier_principal, ...sortie.metiers_alternatifs]
-            .map((m) => m.id)
-            .filter((id): id is string => !!id)}
-        />
-      )}
+        {resultat.entree.situation?.problematique && (
+          <Problematique
+            question={resultat.entree.situation.problematique}
+            reponse={redaction?.reponse_problematique ?? null}
+            etat={etatRedaction}
+          />
+        )}
 
-      {sortie.metier_etranger && (
-        <section className="bloc">
-          <h2>Si tu pars à l'étranger</h2>
-          <p className="metier">{sortie.metier_etranger.titre}</p>
-          <p>{sortie.metier_etranger.pourquoi}</p>
-          <VoieAcces acces={sortie.metier_etranger.acces} />
-          <Liens liens={sortie.metier_etranger.liens} />
-        </section>
-      )}
-
-      <section className="bloc">
-        <h2>Le livre à lire en premier</h2>
-        <p>
-          <cite>{sortie.livre_a_lire.titre}</cite>, {sortie.livre_a_lire.auteur}.{" "}
-          <Texte calcule={sortie.livre_a_lire.pourquoi} redige={redaction?.pourquoi_livre} />
+        <p className="note-demo">
+          Métiers, voies d'accès, citation et livre sont calculés à partir de tes réponses : mêmes réponses, même
+          résultat.{" "}
+          {etatRedaction === "indisponible"
+            ? "Les explications sont des phrases types (l'IA n'est pas disponible pour le moment). "
+            : "Les explications sont rédigées par une IA (Claude), qui ne change aucun de ces choix. "}
+          Durées et coûts : des ordres de grandeur, à vérifier sur onisep.fr.
         </p>
-      </section>
+      </div>
 
-      {resultat.echos.length > 0 && (
+      <aside className="colonne-suite">
         <section className="bloc">
-          <h2>Ce qui, dans tes réponses, t'en rapproche</h2>
-          <ul className="echos">
-            {resultat.echos.map((e) => (
-              <li key={e.idee}>
-                {e.philosophe} : <em>{e.idee}</em>
+          <h2>Tes scores</h2>
+          <ul className="scores">
+            {profil.scores.map((s) => (
+              <li key={s.profil_id} className={s.profil_id === profil.dominant ? "dominant" : ""}>
+                <span>{NOMS_PROFILS[s.profil_id] ?? s.profil_id}</span>
+                <span className="jauge" aria-hidden="true">
+                  <div style={{ width: `${Math.round(s.score * 100)}%` }} />
+                </span>
+                <span className="valeur">{s.score.toFixed(2)}</span>
               </li>
             ))}
           </ul>
         </section>
-      )}
 
-      <section className="bloc">
-        <h2>Tes scores</h2>
-        <ul className="scores">
-          {profil.scores.map((s) => (
-            <li key={s.profil_id} className={s.profil_id === profil.dominant ? "dominant" : ""}>
-              <span>{NOMS_PROFILS[s.profil_id] ?? s.profil_id}</span>
-              <span className="jauge" aria-hidden="true">
-                <div style={{ width: `${Math.round(s.score * 100)}%` }} />
-              </span>
-              <span className="valeur">{s.score.toFixed(2)}</span>
-            </li>
-          ))}
-        </ul>
-      </section>
+        <section className="bloc">
+          <h2>Le livre à lire en premier</h2>
+          <p>
+            <cite>{sortie.livre_a_lire.titre}</cite>, {sortie.livre_a_lire.auteur}.{" "}
+            <span className="douce">
+              <Texte calcule={sortie.livre_a_lire.pourquoi} redige={redaction?.pourquoi_livre} />
+            </span>
+          </p>
+        </section>
 
-      <button type="button" className="bouton" onClick={recommencer}>
-        Recommencer le questionnaire
-      </button>
+        {resultat.echos.length > 0 && (
+          <details className="bloc plus">
+            <summary>Les philosophes qui te ressemblent</summary>
+            <ul className="echos">
+              {resultat.echos.map((e) => (
+                <li key={e.idee}>
+                  {e.philosophe} : <em>{e.idee}</em>
+                </li>
+              ))}
+            </ul>
+          </details>
+        )}
 
-      <p className="note-demo">
-        Le métier, sa voie d'accès, la citation et le livre sont calculés à partir de tes réponses et de tes moyens :
-        mêmes réponses, même résultat.{" "}
-        {etatRedaction === "indisponible"
-          ? "Les explications sont des phrases types : l'IA qui les personnalise n'est pas disponible pour le moment. "
-          : "Les explications sont rédigées par une IA (Claude), qui ne change aucun de ces choix. "}
-        Durées et coûts des formations : des ordres de grandeur, à vérifier sur onisep.fr et
-        moncompteformation.gouv.fr.
-      </p>
+        <button type="button" className="bouton" onClick={recommencer}>
+          Recommencer le questionnaire
+        </button>
+      </aside>
     </article>
   );
 }

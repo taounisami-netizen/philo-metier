@@ -49,7 +49,7 @@ flowchart LR
 | Offres et formations | API Apprentissage (La bonne alternance), Géoplateforme IGN, httpx | Offres d'alternance et formations près de chez l'utilisateur, sources citées ([docs/SOURCES.md](docs/SOURCES.md)) |
 | Comparer (étage 3) | Code du travail (grille de salaire, SMIC daté), calcul d'itinéraire IGN | Jusqu'à 4 offres ou formations côte à côte : coût (0 €), salaire minimum selon l'âge, trajet en voiture et à pied, durée, début, contact ([docs/SOURCES.md](docs/SOURCES.md#étage-3--comparer)) |
 | Corpus | Wikisource, Projet Gutenberg | Textes de philosophie du domaine public |
-| Tests | pytest | 270 tests (calcul, orientation, offres et formations, citations, ingestion, encodeur, API, sécurité, situation) |
+| Tests | pytest | 272 tests (calcul, orientation, offres et formations, citations, ingestion, encodeur, API, sécurité, situation) |
 
 ## Les choix techniques
 

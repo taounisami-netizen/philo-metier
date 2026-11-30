@@ -30,6 +30,17 @@ def offre(titre, entreprise, lat, lon, creation="2026-11-20T10:00:00Z", partenai
     }
 
 
+def recruteur(nom, lat, lon):
+    return {"identifier": {"id": nom},
+            "workplace": {"name": nom, "brand": None, "legal_name": nom, "size": "10-19", "siret": None,
+                          "description": None, "website": None,
+                          "location": {"address": f"2 place du Marché 92000 Nanterre",
+                                       "geopoint": {"type": "Point", "coordinates": [lon, lat]}},
+                          "domain": {"idcc": None, "opco": None, "naf": {"code": "6831Z", "label": "Agences immobilières"}}},
+            "apply": {"url": "https://labonnealternance.apprentissage.beta.gouv.fr/recherche?x=1", "phone": None,
+                      "recipient_id": None}}
+
+
 def formation(intitule, lat, lon, debut="2027-09-01", ville="Nanterre"):
     return {
         "onisep": {"intitule": intitule, "url": "https://www.onisep.fr/http/redirection/formation/slug/FOR.1"},
@@ -102,7 +113,8 @@ def test_recherche_classe_et_cite_ses_sources():
                 offre("Proche ancien", "B", 48.90, 2.21, creation="2026-10-01T00:00:00Z"),
                 offre("Proche récent", "C", 48.91, 2.20, creation="2026-11-24T00:00:00Z"),
                 offre("Proche récent", "C", 48.91, 2.20, creation="2026-11-24T00:00:00Z", partenaire="France Travail"),
-            ], "recruiters": [{}, {}, {}], "warnings": []})
+            ], "recruiters": [recruteur("Loin SA", 49.2, 2.5), recruteur("Proche SARL", 48.9, 2.21),
+                                 recruteur("Moyen SAS", 48.95, 2.3), {}], "warnings": []})
         return httpx.Response(200, json={"data": [formation("Loin", 49.5, 2.9), formation("Près", 48.9, 2.2)],
                                          "pagination": {}})
 
@@ -111,7 +123,9 @@ def test_recherche_classe_et_cite_ses_sources():
     m = r.metiers[0]
     assert r.disponible and [o.titre for o in m.offres] == ["Proche récent", "Proche ancien", "Loin mais récent"]
     assert m.nb_offres == 3  # le doublon publié chez deux partenaires compte une fois
-    assert m.nb_recruteurs == 3
+    assert m.nb_recruteurs == 3  # l'entreprise sans nom est écartée
+    assert [r.nom for r in m.recruteurs] == ["Proche SARL", "Moyen SAS", "Loin SA"]
+    assert m.recruteurs[0].taille == "10-19 salariés" and m.recruteurs[0].url.startswith("https://")
     assert [f.intitule for f in m.formations] == ["Près", "Loin"]
     assert {s.nom for s in r.sources} >= {"La bonne alternance"}
     # l'API reçoit la position arrondie (~1 km), pas l'adresse exacte
@@ -128,8 +142,9 @@ def test_cache_evite_un_second_appel():
     s = service(api)
     demande = DemandeOpportunites(metiers=["boulanger"], latitude=45.76, longitude=4.83)
     lancer(s.rechercher(demande, METIERS))
+    assert len(appels) == 6  # rien : 30 km, puis élargi à 60 et 100 km (offres + formations à chaque fois)
     lancer(s.rechercher(demande, METIERS))
-    assert len(appels) == 2  # offres + formations, une seule fois
+    assert len(appels) == 6  # la seconde fois, tout vient du cache
 
 
 def test_metier_sans_alternance_explique_pourquoi():
@@ -176,3 +191,30 @@ def test_tous_les_metiers_france_ont_des_romes_valides():
         if m.lieu == "etranger":
             assert m.romes == []
     assert sum(1 for m in METIERS.values() if m.romes) >= 70
+
+
+def test_rien_dans_le_rayon_le_site_elargit_tout_seul():
+    rayons = []
+
+    def api(requete):
+        rayons.append(int(requete.url.params["radius"]))
+        if requete.url.path.endswith("/job/v1/search") and int(requete.url.params["radius"]) >= 60:
+            return httpx.Response(200, json={"jobs": [offre("Loin", "A", 49.3, 2.6)], "recruiters": []})
+        return httpx.Response(200, json={"jobs": [], "recruiters": [], "data": []})
+
+    demande = DemandeOpportunites(metiers=["boulanger"], latitude=NANTERRE[0], longitude=NANTERRE[1], rayon_km=30)
+    m = lancer(service(api).rechercher(demande, METIERS)).metiers[0]
+    assert m.rayon_km == 60 and [o.titre for o in m.offres] == ["Loin"]
+    assert m.message == "Rien dans un rayon de 30 km : le site a élargi à 60 km."
+    assert sorted(set(rayons)) == [30, 60]  # on s'arrête dès qu'il y a quelque chose
+
+
+def test_des_entreprises_qui_recrutent_suffisent_a_ne_pas_elargir():
+    def api(requete):
+        if requete.url.path.endswith("/job/v1/search"):
+            return httpx.Response(200, json={"jobs": [], "recruiters": [recruteur("Agence", 48.9, 2.2)]})
+        return httpx.Response(200, json={"data": []})
+
+    demande = DemandeOpportunites(metiers=["boulanger"], latitude=NANTERRE[0], longitude=NANTERRE[1], rayon_km=30)
+    m = lancer(service(api).rechercher(demande, METIERS)).metiers[0]
+    assert m.rayon_km == 30 and m.message is None and m.recruteurs[0].secteur == "Agences immobilières"

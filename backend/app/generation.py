@@ -61,6 +61,10 @@ PASSAGES_SECONDAIRE = 2
 CANDIDATS_DOMINANT = 16
 CANDIDATS_SECONDAIRE = 8
 MAX_PAR_LIVRE = 2
+# La citation affichée vient d'une recherche à part, sur les idées centrales du profil (et non sur toutes
+# les réponses) : sinon « méthode, ordre » peut tomber sur Descartes décrivant la circulation du sang.
+# On tire au sort parmi les CANDIDATS_CITATION meilleurs extraits présentables, pour varier sans dériver.
+CANDIDATS_CITATION = 3  # au-delà, ça dérive (Lucrèce sur les sens, Rousseau sur « la femme »)
 
 
 # ---------------------------------------------------------------------------
@@ -109,6 +113,11 @@ def tirer_passages(candidats: list[dict], n: int, alea: random.Random) -> list[d
     return choisis
 
 
+def requete_citation(profil) -> str:
+    """Les idées centrales du profil (mots-clés et description), pas les mots de l'utilisateur."""
+    return " ; ".join([*profil.mots_cles_rag, profil.trait_dominant, profil.description])
+
+
 def passages_pour(recherche, grille: Grille, analyse: AnalyseProfil, reponses: list[Reponse],
                   alea: random.Random | None = None, entree: Entree | None = None) -> list[dict]:
     alea = alea or random.Random()
@@ -117,9 +126,14 @@ def passages_pour(recherche, grille: Grille, analyse: AnalyseProfil, reponses: l
                                 PASSAGES_DOMINANT, alea)
     secondaires = tirer_passages(recherche.chercher(requete, [analyse.secondaire], k=CANDIDATS_SECONDAIRE),
                                  PASSAGES_SECONDAIRE, alea)
-    principaux.sort(key=lambda p: not citation_presentable(p))  # la citation affichée vient du premier
+    principaux.sort(key=lambda p: not citation_presentable(p))
+    # La citation affichée vient du premier passage : on le choisit sur les idées du profil.
+    profil = grille.profil(analyse.dominant)
+    sur_le_theme = [p for p in recherche.chercher(requete_citation(profil), [analyse.dominant], k=12)
+                    if citation_presentable(p)][:CANDIDATS_CITATION]
+    citation = [alea.choice(sur_le_theme)] if sur_le_theme else []
     vus, resultat = set(), []
-    for p in principaux + secondaires:
+    for p in citation + principaux + secondaires:
         if p["id"] not in vus:
             vus.add(p["id"])
             resultat.append(p)
@@ -227,6 +241,18 @@ def citation_presentable(passage: dict) -> bool:
         return False
     nom = passage.get("auteur", "").split()[-1:] or [""]
     if nom[0] and re.search(rf"\b{re.escape(nom[0])}\b", texte):
+        return False
+    if re.search(r"[a-zà-ÿ]\.[a-zà-ÿ]{2}", texte):  # « l'idée.do » : deux mots collés par la numérisation
+        return False
+    # Autres traces de numérisation : majuscule au milieu d'un mot (« elOberhaupt »), « do » pour « de ».
+    if re.search(r"[a-zà-ÿ][A-ZÀ-Ý]|\bdo\b", texte):
+        return False
+    # Un passage qui commence au milieu d'une énumération ne se comprend pas seul.
+    if re.match(r"(?:Secondement|Premièrement|Deuxièmement|Troisièmement|En (?:premier|second|troisième|dernier) lieu)\b", texte):
+        return False
+    # Les généralités d'époque sur « la femme » (Émile, livre V…) ne sont pas mises en vitrine :
+    # le passage reste dans le corpus, comme contexte pour l'explication, mais jamais en citation.
+    if re.search(r"\b(?:la|les|une|des) femmes?\b", texte, re.I):
         return False
     return not re.search(r"\b[A-Za-zÀ-ÿ]+\d+[A-Za-zÀ-ÿ]*\b|\b\d+[A-Za-zÀ-ÿ]{2,}\b", texte)
 

@@ -1,3 +1,4 @@
+import pytest
 """Les citations affichées ne contiennent ni titres de section ni numérotation."""
 
 from app.generation import est_titre, extrait, nettoyer_passage
@@ -61,3 +62,49 @@ def test_textes_de_secours_philosophiques_et_bien_accordes():
     assert esprit(profils["stoique"]).startswith("Le stoïque distingue") and "d'Épictète et de Marc Aurèle" in esprit(profils["stoique"])
     assert esprit(profils["epicurien"], part=True).startswith("Ta part de l'épicurien :")
     assert "de Montaigne" in esprit(profils["sceptique"]) and "d'Hume" not in esprit(profils["sceptique"])
+
+
+def test_texte_colle_par_la_numerisation_refuse():
+    from app.generation import citation_presentable
+    p = {"texte": "Nous avons, en dernière analyse, ramené à l'idée.do la liberté le concept déterminé de la moralité.",
+         "auteur": "Kant", "livre_id": "kant"}
+    assert not citation_presentable(p)
+
+
+def test_la_citation_vient_des_idees_du_profil():
+    """La citation est cherchée sur les mots-clés du profil, pas sur les réponses de l'utilisateur."""
+    import random
+    from app.generation import passages_pour, requete_citation
+    from app.scoring import charger_grille, calculer_profil
+    from app.schemas import Reponse
+    g = charger_grille()
+    texte = "Le premier était de ne recevoir jamais aucune chose pour vraie que je ne la connusse évidemment être telle."
+
+    class Recherche:
+        def chercher(self, question, profils, k=4):
+            theme = question == requete_citation(g.profil(profils[0]))
+            return [{"id": f"{'theme' if theme else 'autre'}-{i}", "texte": texte, "auteur": "René Descartes",
+                     "livre": "Discours", "livre_id": "discours", "profils": profils} for i in range(k)]
+
+    reps = [Reponse(question_id=q.id, option_ids=[q.options[0].id]) for q in g.questions]
+    analyse = calculer_profil(g, reps)
+    passages = passages_pour(Recherche(), g, analyse, reps, random.Random(1))
+    assert passages[0]["id"].startswith("theme-") and int(passages[0]["id"].split("-")[1]) < 3
+
+
+def test_pas_de_generalite_sur_les_femmes_en_citation():
+    from app.generation import citation_presentable
+    p = {"texte": "La raison qui mène l'homme à la connaissance de ses devoirs n'est pas fort composée ; "
+                  "la raison qui mène la femme à la connaissance des siens est plus simple encore.",
+         "auteur": "Rousseau", "livre_id": "rousseau-emile"}
+    assert not citation_presentable(p)
+
+
+@pytest.mark.parametrize("texte", [
+    "Secondement, pour ce qui est du devoir nécessaire ou strict envers autrui, celui qui promet doit tenir parole.",
+    "Ulicd elOberhaupt. Ainsi, en ce monde, nous ne pouvons nous considérer que comme membres du règne des fins.",
+    "Celui qui songe à faire aux autres une promesse trompeuse s'apercevra tout do suite qu'il se sert d'un autre homme.",
+])
+def test_debuts_d_enumeration_et_numerisation_abimee_refuses(texte):
+    from app.generation import citation_presentable
+    assert not citation_presentable({"texte": texte, "auteur": "Kant", "livre_id": "kant"})

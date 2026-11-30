@@ -11,6 +11,8 @@ Routes :
     POST /api/redaction     mêmes données → explications rédigées par Claude (~30 s)
     GET  /api/communes      ?q=nant → communes et coordonnées (pour le champ « Où cherches-tu ? »)
     POST /api/opportunites  métiers + lieu → offres et formations en alternance (La bonne alternance)
+    GET  /api/remuneration  coût (0 €) et salaire minimum d'un apprenti, par âge et par année (Code du travail)
+    POST /api/trajets       départ + 1 à 4 lieux → durée en voiture et à pied (IGN, Géoplateforme)
 """
 
 import random
@@ -26,6 +28,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from .generation import (echos_choisis, graine, journaliser_erreur, llm_disponible, message_utilisateur,
                          passages_pour, rediger, sortie_calculee)
 from .opportunites import Commune, DemandeOpportunites, Opportunites, ServiceIndisponible, ServiceOpportunites
+from .remuneration import Remuneration, remuneration as calculer_remuneration
+from .trajet import DemandeTrajets, ServiceTrajet, Trajets
 from .orientation import Orientation
 from .protection import Limiteur, cle_interne_valide, ip_du_client
 from .rag import CorpusIntrouvable, Recherche
@@ -68,6 +72,8 @@ async def demarrage(app: FastAPI):
     etat["limiteur_opportunites"] = Limiteur(par_minute=20, par_jour=400)
     etat["limiteur_communes"] = Limiteur(par_minute=60, par_jour=2000)
     etat["opportunites"] = ServiceOpportunites()
+    etat["limiteur_trajets"] = Limiteur(par_minute=10, par_jour=200)  # l'IGN limite à 5 requêtes/s
+    etat["trajet"] = ServiceTrajet()
     try:
         etat["recherche"] = Recherche()
         print(f"[api] corpus chargé : {len(etat['recherche'].passages)} passages")
@@ -116,6 +122,10 @@ def get_orientation():
 
 def get_opportunites():
     return etat["opportunites"]
+
+
+def get_trajet():
+    return etat["trajet"]
 
 
 def get_recherche():
@@ -231,3 +241,18 @@ async def opportunites(demande: DemandeOpportunites, request: Request, service=D
     if not etat["limiteur_opportunites"].autoriser(ip_du_client(request)):
         raise HTTPException(429, "Trop de demandes depuis ton adresse. Réessaie dans une minute.")
     return await service.rechercher(demande, {m.id: m for m in orientation.metiers})
+
+
+@app.get("/api/remuneration", response_model=Remuneration)
+def remuneration():
+    return calculer_remuneration()
+
+
+@app.post("/api/trajets", response_model=Trajets)
+async def trajets(demande: DemandeTrajets, request: Request, service=Depends(get_trajet)):
+    if not etat["limiteur_trajets"].autoriser(ip_du_client(request)):
+        raise HTTPException(429, "Trop de demandes depuis ton adresse. Réessaie dans une minute.")
+    try:
+        return await service.calculer(demande)
+    except ServiceIndisponible:
+        raise HTTPException(503, "Le calcul de trajet de l'IGN ne répond pas pour le moment.")

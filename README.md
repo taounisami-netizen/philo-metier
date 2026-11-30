@@ -36,6 +36,7 @@ flowchart LR
     R --> X
     X -->|2e appel| L[Claude<br/>rédige les explications]
     X -->|ville choisie| A[La bonne alternance<br/>offres et formations]
+    A -->|« comparer »| K[Comparaison<br/>coût, salaire, trajet IGN]
 ```
 
 | Partie | Technologies | Rôle |
@@ -46,8 +47,9 @@ flowchart LR
 | Recherche (RAG) | `multilingual-e5-small` en ONNX int8 (onnxruntime), NumPy | Trouver les passages qui ressemblent aux réponses, rapprocher le texte libre des métiers |
 | Rédaction | API Claude (Anthropic) | Expliquer les choix et répondre à la problématique, sans rien choisir |
 | Offres et formations | API Apprentissage (La bonne alternance), Géoplateforme IGN, httpx | Offres d'alternance et formations près de chez l'utilisateur, sources citées ([docs/SOURCES.md](docs/SOURCES.md)) |
+| Comparer (étage 3) | Code du travail (grille de salaire, SMIC daté), calcul d'itinéraire IGN | Jusqu'à 4 offres ou formations côte à côte : coût (0 €), salaire minimum selon l'âge, trajet en voiture et à pied, durée, début, contact ([docs/SOURCES.md](docs/SOURCES.md#étage-3--comparer)) |
 | Corpus | Wikisource, Projet Gutenberg | Textes de philosophie du domaine public |
-| Tests | pytest | 252 tests (calcul, orientation, offres et formations, citations, ingestion, encodeur, API, sécurité, situation) |
+| Tests | pytest | 270 tests (calcul, orientation, offres et formations, citations, ingestion, encodeur, API, sécurité, situation) |
 
 ## Les choix techniques
 
@@ -120,6 +122,8 @@ backend/
 │   ├── encodeur.py        # modèle d'embeddings en ONNX (sans PyTorch)
 │   ├── generation.py      # résultat calculé (citation, livre) et rédaction par Claude
 │   ├── opportunites.py    # étage 2 : offres et formations (La bonne alternance), communes (IGN)
+│   ├── remuneration.py    # étage 3 : coût (0 €) et salaire minimum de l'apprenti (grille légale, SMIC daté)
+│   ├── trajet.py          # étage 3 : temps de trajet en voiture et à pied (IGN)
 │   ├── protection.py      # limites de requêtes, budget Claude, clé interne
 │   ├── schemas.py         # modèles Pydantic
 │   └── main.py            # routes FastAPI

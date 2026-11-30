@@ -154,6 +154,10 @@ export type Offre = {
   publiee_le: string | null;
   url: string | null;
   source: string;
+  latitude?: number | null;
+  longitude?: number | null;
+  adresse?: string | null;
+  duree_mois?: number | null;
 };
 export type Formation = {
   intitule: string;
@@ -166,6 +170,10 @@ export type Formation = {
   telephone: string | null;
   email: string | null;
   url: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
+  adresse?: string | null;
+  duree_mois?: number | null;
 };
 export type OpportunitesMetier = {
   metier_id: string;
@@ -185,6 +193,33 @@ export type Opportunites = {
   sources: { nom: string; url: string; role: string }[];
   classement: string;
 };
+
+// --- Étage 3 : coût, salaire, trajets ---------------------------------------------------
+
+export type Remuneration = {
+  cout_apprenti: number;
+  cout_explication: string;
+  smic_brut_mensuel: number;
+  smic_depuis: string;
+  tranches: { age_min: number; libelle: string; pourcentages: number[]; montants: number[] }[];
+  precision: string;
+  sources: { nom: string; url: string }[];
+};
+export type Point = { latitude: number; longitude: number };
+export type Trajet = { voiture_min: number | null; voiture_km: number | null; pied_min: number | null };
+export type Trajets = { trajets: Trajet[]; precisions: string[]; source: { nom: string; url: string } };
+
+export async function chargerRemuneration(): Promise<Remuneration> {
+  return lire(await fetch("/api/remuneration"));
+}
+
+export async function calculerTrajets(depart: Point, arrivees: Point[]): Promise<Trajets> {
+  return lire(await fetch("/api/trajets", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ depart, arrivees }),
+  }));
+}
 
 export async function chercherCommunes(texte: string, signal?: AbortSignal): Promise<Commune[]> {
   return lire(await fetch(`/api/communes?q=${encodeURIComponent(texte)}`, { signal }));

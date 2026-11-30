@@ -6,6 +6,7 @@
 // les offres et les formations des métiers proposés, et les affiche sous chacun d'eux.
 // La ville choisie est retenue dans ce navigateur pour la prochaine visite (rien n'est envoyé ailleurs).
 // Chaque carte dit d'où vient l'information ; le bas de la section cite les sources et le classement.
+// Étage 3 : « Comparer » sur une carte l'ajoute à une comparaison côte à côte (trajet, coût, salaire).
 
 import { useEffect, useId, useRef, useState } from "react";
 import {
@@ -17,6 +18,7 @@ import {
   type Opportunites,
   type OpportunitesMetier,
 } from "@/lib/api";
+import Comparaison, { MAX_COMPARES, type Choix } from "./Comparaison";
 
 const CLE_LIEU = "philo-metier:lieu";
 const RAYONS = [10, 30, 50, 100];
@@ -170,7 +172,19 @@ function ChoixLieu({ lieu, choisir }: { lieu: Lieu | null; choisir: (l: Lieu) =>
 
 /* --- Cartes ------------------------------------------------------------------ */
 
-function CarteOffre({ o }: { o: Offre }) {
+type Basculer = { choisi: boolean; complet: boolean; basculer: () => void };
+
+function BoutonComparer({ choisi, complet, basculer }: Basculer) {
+  return (
+    <button type="button" className="comparer" aria-pressed={choisi} disabled={!choisi && complet}
+      title={!choisi && complet ? `${MAX_COMPARES} au plus : retires-en un pour en ajouter` : undefined}
+      onClick={basculer}>
+      {choisi ? "✓ dans la comparaison" : "+ comparer"}
+    </button>
+  );
+}
+
+function CarteOffre({ o, comparer }: { o: Offre; comparer: Basculer }) {
   const titre = o.url ? (
     <a href={o.url} target="_blank" rel="noopener noreferrer">
       {o.titre}
@@ -190,11 +204,12 @@ function CarteOffre({ o }: { o: Offre }) {
       <p className="provenance">
         {o.publiee_le ? `${anciennete(o.publiee_le)} · ` : ""}via {o.source}
       </p>
+      <BoutonComparer {...comparer} />
     </li>
   );
 }
 
-function CarteFormation({ f }: { f: Formation }) {
+function CarteFormation({ f, comparer }: { f: Formation; comparer: Basculer }) {
   const titre = f.url ? (
     <a href={f.url} target="_blank" rel="noopener noreferrer">
       {f.intitule}
@@ -224,11 +239,22 @@ function CarteFormation({ f }: { f: Formation }) {
           {f.email && <a href={`mailto:${f.email}`}>{f.email}</a>}
         </p>
       )}
+      <BoutonComparer {...comparer} />
     </li>
   );
 }
 
-function BlocMetier({ m, ouvert }: { m: OpportunitesMetier; ouvert: boolean }) {
+export const cleOffre = (metier: string, o: Offre) => `o|${metier}|${o.titre}|${o.entreprise}|${o.ville}`;
+export const cleFormation = (metier: string, f: Formation) => `f|${metier}|${f.intitule}|${f.organisme}|${f.ville}`;
+
+function BlocMetier({ m, ouvert, selection, basculer }: {
+  m: OpportunitesMetier;
+  ouvert: boolean;
+  selection: Choix[];
+  basculer: (c: Choix) => void;
+}) {
+  const complet = selection.length >= MAX_COMPARES;
+  const choisi = (cle: string) => selection.some((c) => c.cle === cle);
   const resume = m.message && !m.offres.length && !m.formations.length
     ? ""
     : ` : ${m.nb_offres} offre${m.nb_offres > 1 ? "s" : ""}, ${m.nb_formations} formation${m.nb_formations > 1 ? "s" : ""}`;
@@ -244,7 +270,10 @@ function BlocMetier({ m, ouvert }: { m: OpportunitesMetier; ouvert: boolean }) {
           <h3>Offres en alternance</h3>
           <ul className="cartes">
             {m.offres.map((o) => (
-              <CarteOffre key={`${o.titre}-${o.entreprise}-${o.ville}`} o={o} />
+              <CarteOffre key={cleOffre(m.metier_id, o)} o={o} comparer={{
+                choisi: choisi(cleOffre(m.metier_id, o)), complet,
+                basculer: () => basculer({ cle: cleOffre(m.metier_id, o), type: "offre", metier: m.titre, offre: o }),
+              }} />
             ))}
           </ul>
         </>
@@ -255,7 +284,10 @@ function BlocMetier({ m, ouvert }: { m: OpportunitesMetier; ouvert: boolean }) {
           <p className="douce petite">En apprentissage, la formation ne coûte rien à l'apprenti : l'employeur et son opérateur de compétences la financent.</p>
           <ul className="cartes">
             {m.formations.map((f) => (
-              <CarteFormation key={`${f.intitule}-${f.organisme}-${f.ville}`} f={f} />
+              <CarteFormation key={cleFormation(m.metier_id, f)} f={f} comparer={{
+                choisi: choisi(cleFormation(m.metier_id, f)), complet,
+                basculer: () => basculer({ cle: cleFormation(m.metier_id, f), type: "formation", metier: m.titre, formation: f }),
+              }} />
             ))}
           </ul>
         </>
@@ -286,6 +318,9 @@ export default function OffresEtFormations({ metiers }: { metiers: string[] }) {
   const [etat, setEtat] = useState<Etat>("attente");
   const [donnees, setDonnees] = useState<Opportunites | null>(null);
   const [changer, setChanger] = useState(false);
+  const [selection, setSelection] = useState<Choix[]>([]);
+  const [comparerOuvert, setComparerOuvert] = useState(false);
+  const panneau = useRef<HTMLDivElement>(null);
   const derniere = useRef(0);
   const cleMetiers = metiers.join(",");
 
@@ -303,6 +338,23 @@ export default function OffresEtFormations({ metiers }: { metiers: string[] }) {
       })
       .catch(() => numero === derniere.current && setEtat("erreur"));
   }, [lieu, rayon, cleMetiers]);
+
+  // Nouveau lieu ou nouveau rayon : les offres changent, la comparaison repart de zéro.
+  useEffect(() => {
+    setSelection([]);
+    setComparerOuvert(false);
+  }, [lieu, rayon]);
+
+  function basculer(c: Choix) {
+    setSelection((s) =>
+      s.some((x) => x.cle === c.cle) ? s.filter((x) => x.cle !== c.cle) : s.length < MAX_COMPARES ? [...s, c] : s,
+    );
+  }
+
+  function ouvrirComparaison() {
+    setComparerOuvert(true);
+    requestAnimationFrame(() => panneau.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
+  }
 
   function choisir(l: Lieu) {
     setLieu(l);
@@ -344,8 +396,32 @@ export default function OffresEtFormations({ metiers }: { metiers: string[] }) {
       {etat === "ok" && donnees && (
         <>
           {donnees.metiers.map((m, i) => (
-            <BlocMetier key={m.metier_id} m={m} ouvert={i === 0} />
+            <BlocMetier key={m.metier_id} m={m} ouvert={i === 0} selection={selection} basculer={basculer} />
           ))}
+          <div ref={panneau}>
+            {comparerOuvert && lieu && selection.length > 0 && (
+              <Comparaison
+                choix={selection}
+                depart={lieu}
+                retirer={(cle) => setSelection((s) => s.filter((c) => c.cle !== cle))}
+                fermer={() => setComparerOuvert(false)}
+              />
+            )}
+          </div>
+          {selection.length > 0 && !comparerOuvert && (
+            <div className="barre-comparer" role="region" aria-label="Comparaison en cours">
+              <span>
+                {selection.length} choix sur {MAX_COMPARES}
+                {selection.length === 1 ? " : ajoutes-en un autre pour comparer" : ""}
+              </span>
+              <button type="button" className="bouton" disabled={selection.length < 2} onClick={ouvrirComparaison}>
+                Comparer
+              </button>
+              <button type="button" className="lien" onClick={() => setSelection([])}>
+                vider
+              </button>
+            </div>
+          )}
           <p className="sources petite douce">
             Sources :{" "}
             {donnees.sources.map((s, i) => (

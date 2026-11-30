@@ -53,6 +53,11 @@ class Offre(BaseModel):
     publiee_le: str | None = None      # AAAA-MM-JJ
     url: str | None = None             # page de l'offre, où postuler
     source: str                        # « La bonne alternance », « France Travail »…
+    # Étage 3 (comparer, trajet) : lieu de travail public publié par l'entreprise
+    latitude: float | None = None
+    longitude: float | None = None
+    adresse: str | None = None
+    duree_mois: int | None = None      # durée du contrat
 
 
 class Formation(BaseModel):
@@ -66,6 +71,11 @@ class Formation(BaseModel):
     telephone: str | None = None
     email: str | None = None
     url: str | None = None             # fiche ONISEP de la formation
+    # Étage 3 (comparer, trajet) : adresse publique du lieu de formation
+    latitude: float | None = None
+    longitude: float | None = None
+    adresse: str | None = None
+    duree_mois: int | None = None      # durée indicative du cycle
 
 
 class OpportunitesMetier(BaseModel):
@@ -208,6 +218,10 @@ def offre_depuis(brut: dict, lat: float, lon: float) -> Offre | None:
         contrat=" · ".join(morceaux), diplome=diplome,
         publiee_le=publiee.isoformat() if publiee else None,
         url=_url_sure(_get(brut, "apply", "url")),
+        latitude=round(position[0], 5) if position else None,
+        longitude=round(position[1], 5) if position else None,
+        adresse=_texte(_get(lieu, "address"), 200),
+        duree_mois=duree if isinstance(duree, int) and 0 < duree <= 60 else None,
         source="La bonne alternance" if not partenaire or partenaire.lower().startswith(("offres_emploi_lba", "la bonne"))
         else partenaire,
     )
@@ -246,7 +260,22 @@ def formation_depuis(brut: dict, lat: float, lon: float, aujourd_hui: date) -> F
         telephone=_texte(_get(brut, "contact", "telephone"), 30),
         email=_texte(_get(brut, "contact", "email"), 120),
         url=_url_sure(_get(brut, "onisep", "url")) or _url_sure(_get(brut, "onisep", "lien_site_onisepfr")),
+        latitude=round(position[0], 5) if position else None,
+        longitude=round(position[1], 5) if position else None,
+        adresse=_adresse_formation(_get(brut, "lieu", "adresse")),
+        duree_mois=round(duree * 12) if isinstance(duree, (int, float)) and 0 < duree <= 6 else None,
     )
+
+
+def _adresse_formation(adresse) -> str | None:
+    """{label, commune: {nom}, code_postal…} → « 12 rue X, 75011 Paris » (ce que l'API fournit)."""
+    if not isinstance(adresse, dict):
+        return None
+    rue = _texte(adresse.get("label"), 120)
+    cp, commune = _texte(adresse.get("code_postal"), 10), _texte(_get(adresse, "commune", "nom"), 60)
+    if rue and cp and cp in rue:  # le libellé contient déjà code postal et commune
+        return rue
+    return ", ".join(m for m in [rue, " ".join(filter(None, [cp, commune]))] if m) or None
 
 
 def classer_offres(offres: list[Offre]) -> list[Offre]:

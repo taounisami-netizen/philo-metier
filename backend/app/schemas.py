@@ -133,7 +133,7 @@ CHOIX_SITUATION: dict[str, tuple[str, dict[str, str]]] = {
         "10_20h": "10 à 20 h par semaine", "temps_plein": "À temps plein",
     }),
     "budget": ("Budget pour une formation", {
-        "aucun": "Aucun (formation financée ou gratuite)", "moins_1000": "Moins de 1 000 €",
+        "aucun": "Aucun : financée ou gratuite", "moins_1000": "Moins de 1 000 €",
         "1000_5000": "1 000 à 5 000 €", "plus_5000": "Plus de 5 000 €",
     }),
     "delai": ("Délai pour changer", {

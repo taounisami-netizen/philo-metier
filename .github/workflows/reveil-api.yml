@@ -1,0 +1,26 @@
+# Réveil de l'API sur Render (offre gratuite : elle s'endort après 15 minutes sans visite).
+# Remplace cron-job.org, dont les appels sont refusés par la protection anti-robots de Render.
+# Appelle l'adresse publique « / » de l'API : aucun calcul, jamais d'appel à Claude.
+# Toutes les 14 minutes, de 9 h à 21 h (heure de Paris en hiver ; 10 h à 22 h en été).
+# Environ 1 860 minutes par mois : sous les 2 000 minutes gratuites d'un dépôt privé.
+
+name: Réveil de l'API
+
+on:
+  schedule:
+    - cron: "*/14 8-19 * * *"   # en UTC
+  workflow_dispatch: {}          # bouton « Run workflow » pour tester à la main
+
+permissions: {}                  # aucun droit sur le dépôt
+
+jobs:
+  reveil:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Appeler l'API
+        run: |
+          code=$(curl -sS -o /dev/null -w "%{http_code}" --max-time 90 --retry 2 --retry-delay 20 \
+                 https://philo-metier-api.onrender.com/)
+          echo "Réponse : $code"
+          test "$code" = "200"

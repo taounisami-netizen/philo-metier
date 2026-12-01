@@ -20,6 +20,8 @@ import {
   type Recruteur,
 } from "@/lib/api";
 import Comparaison, { MAX_COMPARES, type Choix } from "./Comparaison";
+import Link from "next/link";
+import { ajouterFavori, comptesActifs, listerFavoris, retirerFavori, useSession } from "@/lib/compte";
 
 const CLE_LIEU = "philo-metier:lieu";
 const RAYONS = [10, 30, 50, 100];
@@ -174,6 +176,17 @@ function ChoixLieu({ lieu, choisir }: { lieu: Lieu | null; choisir: (l: Lieu) =>
 /* --- Cartes ------------------------------------------------------------------ */
 
 type Basculer = { choisi: boolean; complet: boolean; basculer: () => void };
+// « Garder » (étage 4) : seulement pour une personne connectée.
+type Garder = { garde: boolean; basculer: () => void } | null;
+
+function BoutonGarder({ garder }: { garder: Garder }) {
+  if (!garder) return null;
+  return (
+    <button type="button" className="comparer garder-carte" aria-pressed={garder.garde} onClick={garder.basculer}>
+      {garder.garde ? "★ gardé" : "☆ garder"}
+    </button>
+  );
+}
 
 function BoutonComparer({ choisi, complet, basculer }: Basculer) {
   return (
@@ -185,7 +198,7 @@ function BoutonComparer({ choisi, complet, basculer }: Basculer) {
   );
 }
 
-function CarteOffre({ o, comparer }: { o: Offre; comparer: Basculer }) {
+function CarteOffre({ o, comparer, garder }: { o: Offre; comparer: Basculer; garder: Garder }) {
   const titre = o.url ? (
     <a href={o.url} target="_blank" rel="noopener noreferrer">
       {o.titre}
@@ -205,12 +218,15 @@ function CarteOffre({ o, comparer }: { o: Offre; comparer: Basculer }) {
       <p className="provenance">
         {o.publiee_le ? `${anciennete(o.publiee_le)} · ` : ""}via {o.source}
       </p>
-      <BoutonComparer {...comparer} />
+      <p className="boutons-carte">
+        <BoutonComparer {...comparer} />
+        <BoutonGarder garder={garder} />
+      </p>
     </li>
   );
 }
 
-function CarteFormation({ f, comparer }: { f: Formation; comparer: Basculer }) {
+function CarteFormation({ f, comparer, garder }: { f: Formation; comparer: Basculer; garder: Garder }) {
   const titre = f.url ? (
     <a href={f.url} target="_blank" rel="noopener noreferrer">
       {f.intitule}
@@ -246,7 +262,10 @@ function CarteFormation({ f, comparer }: { f: Formation; comparer: Basculer }) {
           {f.email && <a href={`mailto:${f.email}`}>{f.email}</a>}
         </p>
       )}
-      <BoutonComparer {...comparer} />
+      <p className="boutons-carte">
+        <BoutonComparer {...comparer} />
+        <BoutonGarder garder={garder} />
+      </p>
     </li>
   );
 }
@@ -278,11 +297,12 @@ function CarteRecruteur({ r }: { r: Recruteur }) {
 export const cleOffre = (metier: string, o: Offre) => `o|${metier}|${o.titre}|${o.entreprise}|${o.ville}`;
 export const cleFormation = (metier: string, f: Formation) => `f|${metier}|${f.intitule}|${f.organisme}|${f.ville}`;
 
-function BlocMetier({ m, ouvert, selection, basculer }: {
+function BlocMetier({ m, ouvert, selection, basculer, garder }: {
   m: OpportunitesMetier;
   ouvert: boolean;
   selection: Choix[];
   basculer: (c: Choix) => void;
+  garder: (type: "offre" | "formation", cle: string, metier: string, donnees: Offre | Formation) => Garder;
 }) {
   const complet = selection.length >= MAX_COMPARES;
   const choisi = (cle: string) => selection.some((c) => c.cle === cle);
@@ -313,7 +333,7 @@ function BlocMetier({ m, ouvert, selection, basculer }: {
               <CarteOffre key={cleOffre(m.metier_id, o)} o={o} comparer={{
                 choisi: choisi(cleOffre(m.metier_id, o)), complet,
                 basculer: () => basculer({ cle: cleOffre(m.metier_id, o), type: "offre", metier: m.titre, offre: o }),
-              }} />
+              }} garder={garder("offre", cleOffre(m.metier_id, o), m.titre, o)} />
             ))}
           </ul>
         </>
@@ -327,7 +347,7 @@ function BlocMetier({ m, ouvert, selection, basculer }: {
               <CarteFormation key={cleFormation(m.metier_id, f)} f={f} comparer={{
                 choisi: choisi(cleFormation(m.metier_id, f)), complet,
                 basculer: () => basculer({ cle: cleFormation(m.metier_id, f), type: "formation", metier: m.titre, formation: f }),
-              }} />
+              }} garder={garder("formation", cleFormation(m.metier_id, f), m.titre, f)} />
             ))}
           </ul>
         </>
@@ -367,6 +387,8 @@ export default function OffresEtFormations({ metiers }: { metiers: string[] }) {
   const [donnees, setDonnees] = useState<Opportunites | null>(null);
   const [changer, setChanger] = useState(false);
   const [selection, setSelection] = useState<Choix[]>([]);
+  const session = useSession();
+  const [favoris, setFavoris] = useState<Set<string>>(new Set());
   const [comparerOuvert, setComparerOuvert] = useState(false);
   const panneau = useRef<HTMLDivElement>(null);
   const derniere = useRef(0);
@@ -397,6 +419,30 @@ export default function OffresEtFormations({ metiers }: { metiers: string[] }) {
     setSelection((s) =>
       s.some((x) => x.cle === c.cle) ? s.filter((x) => x.cle !== c.cle) : s.length < MAX_COMPARES ? [...s, c] : s,
     );
+  }
+
+  // Favoris (étage 4) : chargés une fois à la connexion ; l'étoile change tout de suite, et revient
+  // en arrière si la base refuse (limite atteinte, réseau).
+  useEffect(() => {
+    if (!session) return setFavoris(new Set());
+    listerFavoris()
+      .then((f) => setFavoris(new Set(f.map((x) => x.cle))))
+      .catch(() => {});
+  }, [session]);
+
+  function garder(type: "offre" | "formation", cle: string, metier: string, donnees: Offre | Formation): Garder {
+    if (!session) return null;
+    const garde = favoris.has(cle);
+    return {
+      garde,
+      basculer: () => {
+        const suivant = new Set(favoris);
+        if (garde) suivant.delete(cle);
+        else suivant.add(cle);
+        setFavoris(suivant);
+        (garde ? retirerFavori(cle) : ajouterFavori(type, cle, metier, donnees)).catch(() => setFavoris(favoris));
+      },
+    };
   }
 
   function ouvrirComparaison() {
@@ -444,7 +490,7 @@ export default function OffresEtFormations({ metiers }: { metiers: string[] }) {
       {etat === "ok" && donnees && (
         <>
           {donnees.metiers.map((m, i) => (
-            <BlocMetier key={m.metier_id} m={m} ouvert={i === 0} selection={selection} basculer={basculer} />
+            <BlocMetier key={m.metier_id} m={m} ouvert={i === 0} selection={selection} basculer={basculer} garder={garder} />
           ))}
           <div ref={panneau}>
             {comparerOuvert && lieu && selection.length > 0 && (
@@ -469,6 +515,12 @@ export default function OffresEtFormations({ metiers }: { metiers: string[] }) {
                 vider
               </button>
             </div>
+          )}
+          {comptesActifs && session === null && (
+            <p className="petite douce">
+              Avec un espace (facultatif), tu peux garder ces offres et suivre tes candidatures :{" "}
+              <Link href="/compte">se connecter</Link>.
+            </p>
           )}
           <p className="sources petite douce">
             Sources :{" "}

@@ -49,7 +49,7 @@ a { color: var(--vert-de-gris-fonce); text-underline-offset: 0.18em; }
 label { display: block; font-size: 1rem; margin-bottom: 0.35rem; }
 .indication { font-size: 0.9rem; color: var(--encre-douce); font-style: italic; }
 
-input[type="text"], select, textarea {
+input[type="text"], input[type="email"], input[type="url"], input[type="date"], input:not([type]), select, textarea {
   width: 100%;
   font: inherit;
   font-size: 1.05rem;
@@ -378,3 +378,60 @@ details.plus > p { font-size: 0.95rem; }
 
 .carte-opportunite .insertion { font-size: 0.88rem; margin: 0.3rem 0; color: var(--vert-de-gris-fonce); }
 .carte-opportunite .insertion strong { font-size: 1rem; }
+
+/* --- Étage 4 : compte facultatif ------------------------------------------------------- */
+.lien-espace { position: absolute; top: 1.1rem; right: 1.5rem; font-size: 0.95rem; z-index: 3; }
+.lien-espace a { color: var(--vert-de-gris-fonce); }
+
+.tete-colonne { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.25rem; }
+.tete-colonne .titre-colonne { margin: 0; }
+.garder { font-size: 0.95rem; margin: 0; }
+
+.boutons-carte { display: flex; gap: 0.4rem; flex-wrap: wrap; margin: 0.35rem 0 0; }
+.boutons-carte .comparer { margin-top: 0; }
+
+.titre-page { font-size: clamp(2rem, 4vw, 2.6rem); font-weight: 300; margin: 0.5rem 0 1.5rem; }
+.espace .chapeau { font-size: 1.1rem; max-width: 36rem; }
+.connexion form { margin: 1.5rem 0 1rem; max-width: 36rem; }
+.connexion label { display: block; font-weight: 600; margin-bottom: 0.4rem; }
+.ligne-formulaire { display: flex; gap: 0.6rem; flex-wrap: wrap; }
+.ligne-formulaire input { flex: 1; min-width: 14rem; }
+.message-ok { background: var(--choisi); border-left: 3px solid var(--vert-de-gris); padding: 0.6rem 0.9rem; border-radius: 4px; }
+
+@media (min-width: 1000px) {
+  .espace-grille { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 3rem; align-items: start; }
+}
+.liste-espace { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.6rem; }
+.liste-espace > li, .candidatures > li {
+  background: var(--carte); border: 1px solid var(--trait); border-radius: 6px; padding: 0.75rem 0.95rem;
+}
+.liste-espace .etiquette { font-size: 0.8rem; color: var(--encre-douce); margin: 0; }
+.liste-espace .intitule, .candidatures .intitule { font-weight: 600; margin: 0.1rem 0; }
+.liste-espace .details, .candidatures .details { font-size: 0.9rem; color: var(--encre-douce); margin: 0.1rem 0; }
+.espace .actions { display: flex; gap: 1rem; align-items: baseline; flex-wrap: wrap; margin: 0.4rem 0 0; font-size: 0.92rem; }
+
+.candidatures { list-style: none; padding: 0; margin: 0 0 1rem; display: grid; gap: 0.75rem; }
+.candidature { border-left: 3px solid var(--trait) !important; }
+.candidature.statut-envoyee, .candidature.statut-relancee { border-left-color: var(--vert-de-gris) !important; }
+.candidature.statut-entretien { border-left-color: #b8862d !important; }
+.candidature.statut-acceptee { border-left-color: #3f7a4c !important; }
+.candidature.statut-refusee { opacity: 0.7; }
+.candidature.relance { box-shadow: 0 0 0 2px #e9d2a6; }
+.candidature-tete { display: flex; justify-content: space-between; gap: 0.75rem; align-items: start; }
+.candidature-tete select { width: auto; font-size: 0.92rem; }
+.candidature-dates { display: flex; gap: 1rem; flex-wrap: wrap; margin: 0.5rem 0 0.25rem; font-size: 0.85rem; color: var(--encre-douce); }
+.candidature-dates label { display: flex; flex-direction: column; gap: 0.15rem; }
+.candidature-dates input { font-size: 0.9rem; width: auto; }
+.candidature textarea { width: 100%; font: inherit; font-size: 0.95rem; }
+.a-relancer { background: #f6ecd9; border-left: 3px solid #b8862d; padding: 0.5rem 0.8rem; border-radius: 4px; }
+.ajout-candidature { display: grid; gap: 0.6rem; margin-top: 0.6rem; max-width: 30rem; }
+.ajout-candidature label { display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.92rem; }
+
+.mon-compte { margin-top: 2.5rem; }
+.lien.danger { color: var(--erreur); }
+.bouton.danger { background: var(--erreur); border-color: var(--erreur); }
+.confirmation { background: #f3e3df; border-radius: 6px; padding: 0.8rem 1rem; margin-top: 0.5rem; }
+.candidature-tete select { padding-right: 1.8rem; min-width: 8.5rem; }
+.connexion > p.petite { max-width: 36rem; }
+.candidatures > li { margin: 0; }
+.candidature details.plus { margin: 0.2rem 0; }

@@ -19,6 +19,16 @@ import {
   type Situation,
 } from "@/lib/api";
 import IllustrationTramway from "@/components/IllustrationTramway";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import {
+  comptesActifs,
+  garderResultat,
+  mettreDeCoteAGarder,
+  reprendreRevoir,
+  useSession,
+  type DemandeGardee,
+} from "@/lib/compte";
 import OffresEtFormations from "@/components/OffresEtFormations";
 
 type Etape = "accueil" | "situation" | "questions" | "attente" | "resultat";
@@ -58,6 +68,7 @@ export default function Page() {
   const [resultat, setResultat] = useState<Resultat | null>(null);
   const [redaction, setRedaction] = useState<Redaction | null>(null);
   const [etatRedaction, setEtatRedaction] = useState<EtatRedaction>("indisponible");
+  const [demande, setDemande] = useState<{ entree: Entree; reponses: Reponse[] } | null>(null);
   // Numéro de la dernière demande : une rédaction qui arrive après « Recommencer » est ignorée.
   const demandeEnCours = useRef(0);
 
@@ -83,16 +94,35 @@ export default function Page() {
 
   async function terminer() {
     if (!questionnaire) return;
+    await calculer(entree, questionnaire.questions.map((q) => reponses[q.id]));
+  }
+
+  // Un résultat gardé dans « Mon espace » à rouvrir : même calcul, mêmes réponses, même résultat.
+  useEffect(() => {
+    const revoir = reprendreRevoir();
+    if (revoir) {
+      setEntree(revoir.entree);
+      calculer(revoir.entree, revoir.reponses, revoir.redaction ?? null);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  async function calculer(entree: Entree, liste: Reponse[], redactionGardee: Redaction | null = null) {
     setEtape("attente");
     try {
-      const liste = questionnaire.questions.map((q) => reponses[q.id]);
       const calcule = await envoyerReponses(entree, liste);
       setResultat(calcule);
-      setRedaction(null);
+      setDemande({ entree, reponses: liste });
+      setRedaction(redactionGardee);
       setEtape("resultat");
       window.scrollTo(0, 0);
-      // Le résultat calculé est affiché ; Claude rédige les explications pendant ce temps.
+      // Le résultat calculé est affiché ; Claude rédige les explications pendant ce temps
+      // (sauf pour un résultat gardé avec ses explications : rien à redemander).
       const numero = ++demandeEnCours.current;
+      if (redactionGardee) {
+        setEtatRedaction("faite");
+        return;
+      }
       if (!calcule.redaction_possible) {
         setEtatRedaction("indisponible");
         return;
@@ -167,7 +197,13 @@ export default function Page() {
         </section>
       )}
       {etape === "resultat" && resultat && (
-        <PageResultat resultat={resultat} redaction={redaction} etatRedaction={etatRedaction} recommencer={recommencer} />
+        <PageResultat
+          resultat={resultat}
+          redaction={redaction}
+          etatRedaction={etatRedaction}
+          recommencer={recommencer}
+          demande={demande}
+        />
       )}
     </main>
   );
@@ -622,11 +658,13 @@ function PageResultat({
   redaction,
   etatRedaction,
   recommencer,
+  demande,
 }: {
   resultat: Resultat;
   redaction: Redaction | null;
   etatRedaction: EtatRedaction;
   recommencer: () => void;
+  demande: { entree: Entree; reponses: Reponse[] } | null;
 }) {
   const { sortie, profil } = resultat;
   const secondaire = PART_DE[profil.secondaire];
@@ -680,7 +718,16 @@ function PageResultat({
 
 
       <div className="colonne-metiers">
-        <h2 className="titre-colonne">Tes métiers</h2>
+        <div className="tete-colonne">
+          <h2 className="titre-colonne">Tes métiers</h2>
+          {demande && (
+            <GarderResultat
+              profil={resultat.nom_profil}
+              metiers={[...(vise ? [vise] : []), sortie.metier_principal, ...sortie.metiers_alternatifs].map((m) => m.titre)}
+              demande={{ ...demande, redaction: etatRedaction === "faite" ? redaction : null }}
+            />
+          )}
+        </div>
 
         {resultat.entree.job_voulu && !vise && ecart && (
           <p className="note-vise">
@@ -795,5 +842,41 @@ function PageResultat({
         </button>
       </aside>
     </article>
+  );
+}
+
+// « Garder ce résultat » : directement si on est connecté ; sinon on le met de côté le temps de se
+// connecter, et « Mon espace » le range dès l'arrivée. Rien n'est gardé sans ce clic.
+function GarderResultat({ profil, metiers, demande }: { profil: string; metiers: string[]; demande: DemandeGardee }) {
+  const session = useSession();
+  const router = useRouter();
+  const [etat, setEtat] = useState<"pret" | "envoi" | "garde" | "erreur">("pret");
+  if (!comptesActifs) return null;
+  if (etat === "garde") {
+    return (
+      <p className="garder petite">
+        Gardé dans <Link href="/compte">ton espace</Link>
+      </p>
+    );
+  }
+  return (
+    <button
+      type="button"
+      className="garder lien"
+      disabled={etat === "envoi"}
+      onClick={() => {
+        if (!session) {
+          mettreDeCoteAGarder({ profil, metiers, demande });
+          router.push("/compte");
+          return;
+        }
+        setEtat("envoi");
+        garderResultat(profil, metiers, demande)
+          .then(() => setEtat("garde"))
+          .catch(() => setEtat("erreur"));
+      }}
+    >
+      {etat === "erreur" ? "Réessayer de garder ce résultat" : "☆ Garder ce résultat"}
+    </button>
   );
 }

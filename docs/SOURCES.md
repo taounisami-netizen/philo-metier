@@ -95,10 +95,9 @@ arrondis à 1 km). Les journaux de Render ne gardent plus les adresses appelées
 Dans le navigateur : la ville choisie et l'âge (facultatif) sont gardés dans le `localStorage`, pour ne pas les
 redemander. Sur un ordinateur partagé, la personne suivante les verrait pré-remplis.
 
-**Le jour où un compte facultatif arrivera (étage 4)**, il faudra avant de le mettre en ligne : vérifier sur chaque
-route que la donnée demandée appartient bien à l'utilisateur connecté, utiliser des identifiants impossibles à
-deviner, et écrire des tests « A ne voit pas les données de B ». Le test « aucune route avec {id} » cassera
-volontairement à ce moment-là, pour le rappeler.
+**Avec le compte facultatif (étage 4)**, les données de compte ne passent pas par l'API Python : le navigateur parle
+à Supabase, et c'est la base elle-même qui cloisonne (sécurité au niveau des lignes). Détails, garanties et tests
+dans [COMPTES.md](COMPTES.md).
 
 ## Vie privée
 

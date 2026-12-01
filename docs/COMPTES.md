@@ -13,6 +13,7 @@ Sans compte, tout le reste du site marche exactement pareil : le compte n'est ja
 | Accès | le navigateur parle à Supabase avec la clé **publique** du projet | elle est faite pour être visible ; c'est la RLS qui protège |
 
 Fichiers : `supabase/migrations/20261130_comptes.sql` (tables, règles, limites, suppression du compte),
+`supabase/migrations/20261201_resultats_sans_doublon.sql` (un même résultat n'est gardé qu'une fois par compte),
 `frontend/lib/compte.ts` (appels), `frontend/app/compte/page.tsx` (« Mon espace »).
 
 ### Ce que garantit la base (et ce que les tests vérifient)
@@ -46,7 +47,7 @@ peut viser que la personne connectée).
 
 1. **Créer le projet** sur [supabase.com](https://supabase.com) : *New project*, région **Europe** (Paris ou
    Francfort). Le mot de passe de la base : dans un gestionnaire de mots de passe, jamais dans le code ni le chat.
-2. **Créer les tables** : *SQL Editor* → *New query* → coller tout `supabase/migrations/20261130_comptes.sql` → *Run*.
+2. **Créer les tables** : *SQL Editor* → *New query* → coller tout `supabase/migrations/20261130_comptes.sql` → *Run* ; puis, de la même façon, `20261201_resultats_sans_doublon.sql`.
    Puis *Advisors* → *Security Advisor* : il ne doit signaler aucune table sans RLS.
 3. **Adresses de retour** : *Authentication* → *URL Configuration*
    - *Site URL* : `https://philo-metier.vercel.app`

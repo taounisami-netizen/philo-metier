@@ -68,7 +68,7 @@ export default function Page() {
   const [resultat, setResultat] = useState<Resultat | null>(null);
   const [redaction, setRedaction] = useState<Redaction | null>(null);
   const [etatRedaction, setEtatRedaction] = useState<EtatRedaction>("indisponible");
-  const [demande, setDemande] = useState<{ entree: Entree; reponses: Reponse[] } | null>(null);
+  const [demande, setDemande] = useState<{ entree: Entree; reponses: Reponse[]; dejaGarde: boolean } | null>(null);
   // Numéro de la dernière demande : une rédaction qui arrive après « Recommencer » est ignorée.
   const demandeEnCours = useRef(0);
 
@@ -102,17 +102,17 @@ export default function Page() {
     const revoir = reprendreRevoir();
     if (revoir) {
       setEntree(revoir.entree);
-      calculer(revoir.entree, revoir.reponses, revoir.redaction ?? null);
+      calculer(revoir.entree, revoir.reponses, revoir.redaction ?? null, true);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  async function calculer(entree: Entree, liste: Reponse[], redactionGardee: Redaction | null = null) {
+  async function calculer(entree: Entree, liste: Reponse[], redactionGardee: Redaction | null = null, dejaGarde = false) {
     setEtape("attente");
     try {
       const calcule = await envoyerReponses(entree, liste);
       setResultat(calcule);
-      setDemande({ entree, reponses: liste });
+      setDemande({ entree, reponses: liste, dejaGarde });
       setRedaction(redactionGardee);
       setEtape("resultat");
       window.scrollTo(0, 0);
@@ -664,7 +664,7 @@ function PageResultat({
   redaction: Redaction | null;
   etatRedaction: EtatRedaction;
   recommencer: () => void;
-  demande: { entree: Entree; reponses: Reponse[] } | null;
+  demande: { entree: Entree; reponses: Reponse[]; dejaGarde: boolean } | null;
 }) {
   const { sortie, profil } = resultat;
   const secondaire = PART_DE[profil.secondaire];
@@ -722,9 +722,10 @@ function PageResultat({
           <h2 className="titre-colonne">Tes métiers</h2>
           {demande && (
             <GarderResultat
+              dejaGarde={demande.dejaGarde}
               profil={resultat.nom_profil}
               metiers={[...(vise ? [vise] : []), sortie.metier_principal, ...sortie.metiers_alternatifs].map((m) => m.titre)}
-              demande={{ ...demande, redaction: etatRedaction === "faite" ? redaction : null }}
+              demande={{ entree: demande.entree, reponses: demande.reponses, redaction: etatRedaction === "faite" ? redaction : null }}
             />
           )}
         </div>
@@ -847,10 +848,17 @@ function PageResultat({
 
 // « Garder ce résultat » : directement si on est connecté ; sinon on le met de côté le temps de se
 // connecter, et « Mon espace » le range dès l'arrivée. Rien n'est gardé sans ce clic.
-function GarderResultat({ profil, metiers, demande }: { profil: string; metiers: string[]; demande: DemandeGardee }) {
+// Un résultat rouvert depuis « Mon espace » (dejaGarde) est déjà rangé : pas de bouton. Et garder deux
+// fois les mêmes réponses ne crée rien de plus (la base n'accepte qu'un exemplaire par compte).
+function GarderResultat({ profil, metiers, demande, dejaGarde }: {
+  profil: string;
+  metiers: string[];
+  demande: DemandeGardee;
+  dejaGarde: boolean;
+}) {
   const session = useSession();
   const router = useRouter();
-  const [etat, setEtat] = useState<"pret" | "envoi" | "garde" | "erreur">("pret");
+  const [etat, setEtat] = useState<"pret" | "envoi" | "garde" | "erreur">(dejaGarde ? "garde" : "pret");
   if (!comptesActifs) return null;
   if (etat === "garde") {
     return (

@@ -91,8 +91,14 @@ export async function supprimerCompte(): Promise<void> {
 export type DemandeGardee = { entree: Entree; reponses: Reponse[]; redaction?: Redaction | null };
 export type ResultatGarde = { id: string; cree_le: string; profil: string; metiers: string[]; demande: DemandeGardee };
 
+/** Garde un résultat. S'il est déjà gardé (mêmes réponses, même situation), rien ne change : la base
+ *  calcule une empreinte de la demande et n'accepte qu'un exemplaire par compte (migration 20261201). */
 export async function garderResultat(profil: string, metiers: string[], demande: DemandeGardee): Promise<void> {
-  verifier(await exiger().from("resultats").insert({ profil, metiers: metiers.slice(0, 6), demande }));
+  verifier(
+    await exiger()
+      .from("resultats")
+      .upsert({ profil, metiers: metiers.slice(0, 6), demande }, { onConflict: "user_id,empreinte", ignoreDuplicates: true }),
+  );
 }
 
 export async function listerResultats(): Promise<ResultatGarde[]> {

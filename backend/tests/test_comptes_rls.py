@@ -2,7 +2,7 @@
 
 On démarre un PostgreSQL jetable qui imite Supabase (schéma auth, fonction auth.uid() lue dans le
 jeton, rôles anon et authenticated, droits par défaut de Supabase), on y applique la migration
-supabase/migrations/20261130_comptes.sql, puis on vérifie, en se faisant passer pour A, pour B ou
+supabase/migrations (dans l'ordre), puis on vérifie, en se faisant passer pour A, pour B ou
 pour un visiteur anonyme, que personne ne voit, ne modifie ni ne supprime les lignes d'un autre.
 
 Sauté s'il n'y a pas de PostgreSQL sur la machine (initdb introuvable).
@@ -18,7 +18,7 @@ from pathlib import Path
 import pytest
 
 RACINE = Path(__file__).resolve().parents[2]
-MIGRATION = RACINE / "supabase" / "migrations" / "20261130_comptes.sql"
+MIGRATIONS = sorted((RACINE / "supabase" / "migrations").glob("*.sql"))
 
 
 def _binaire(nom: str) -> str | None:
@@ -99,8 +99,9 @@ def base():
             pytest.skip(f"PostgreSQL n'a pas pu démarrer : {e}")
         try:
             b.sql(IMITATION_SUPABASE)
-            b.sql(MIGRATION.read_text(encoding="utf-8"))
-            b.sql(MIGRATION.read_text(encoding="utf-8"))  # la migration se rejoue sans erreur
+            for _ in range(2):  # chaque migration se rejoue sans erreur
+                for migration in MIGRATIONS:
+                    b.sql(migration.read_text(encoding="utf-8"))
             yield b
         finally:
             b.arreter()
@@ -178,9 +179,10 @@ def test_limites_et_formats(base):
         base.sql("insert into candidatures (titre, url) values ('X', 'javascript:alert(1)');", comme=u)
     with pytest.raises(RuntimeError, match="check constraint"):
         base.sql("insert into candidatures (titre, statut) values ('X', 'piratee');", comme=u)
-    base.sql(";".join(["insert into resultats (profil, demande) values ('P', '{}')"] * 20) + ";", comme=u)
+    base.sql(";".join(f"insert into resultats (profil, demande) values ('P', '{{\"reponses\": [{i}]}}')"
+                      for i in range(20)) + ";", comme=u)
     with pytest.raises(RuntimeError, match="Limite atteinte"):
-        base.sql("insert into resultats (profil, demande) values ('P', '{}');", comme=u)
+        base.sql("insert into resultats (profil, demande) values ('P', '{\"reponses\": [99]}');", comme=u)
 
 
 def test_la_date_de_mise_a_jour_suit_les_changements(base, deux_comptes):
@@ -188,3 +190,39 @@ def test_la_date_de_mise_a_jour_suit_les_changements(base, deux_comptes):
     avant = base.sql("select mis_a_jour_le from candidatures;", comme=a)
     base.sql("select pg_sleep(0.01); update candidatures set statut = 'envoyee';", comme=a)
     assert base.sql("select mis_a_jour_le > %s::timestamptz from candidatures;" % f"'{avant}'", comme=a) == "t"
+
+
+def test_un_meme_resultat_n_est_garde_qu_une_fois_par_compte(base):
+    u, v = str(uuid.uuid4()), str(uuid.uuid4())
+    base.sql(f"insert into auth.users (id) values ('{u}'), ('{v}');")
+    demande = '{"entree": {"poste": "x", "statut": "etudiant"}, "reponses": [{"q": 1, "choix": ["a"]}]}'
+    # Même demande avec les clés dans un autre ordre et une rédaction en plus : c'est le même résultat.
+    meme = '{"redaction": {"texte": "..."}, "reponses": [{"choix": ["a"], "q": 1}], "entree": {"statut": "etudiant", "poste": "x"}}'
+    garder = "insert into resultats (profil, demande) values ('P', '{d}') on conflict (user_id, empreinte) do nothing;"
+    base.sql(garder.format(d=demande), comme=u)
+    base.sql(garder.format(d=meme), comme=u)
+    assert base.sql("select count(*) from resultats;", comme=u) == "1"
+    with pytest.raises(RuntimeError, match="resultats_une_fois_par_compte"):
+        base.sql(f"insert into resultats (profil, demande) values ('P', '{demande}');", comme=u)
+    # D'autres réponses : un autre résultat. Un autre compte : il garde le sien, sans rien voir de u.
+    base.sql(garder.format(d=demande.replace('"a"', '"b"')), comme=u)
+    base.sql(garder.format(d=demande), comme=v)
+    assert base.sql("select count(*) from resultats;", comme=u) == "2"
+    assert base.sql("select count(*) from resultats;", comme=v) == "1"
+
+
+def test_la_migration_efface_les_doublons_deja_gardes(base):
+    u = str(uuid.uuid4())
+    base.sql(f"insert into auth.users (id) values ('{u}');")
+    # Situation d'avant la migration : pas encore de règle, deux exemplaires du même résultat.
+    base.sql("alter table resultats drop constraint resultats_une_fois_par_compte;")
+    un, deux = '{"reponses": [1]}', '{"reponses": [2]}'
+    base.sql(f"""insert into resultats (user_id, profil, demande, cree_le) values
+                 ('{u}', 'P', '{un}', now() - interval '1 day'),
+                 ('{u}', 'P', '{un}', now()),
+                 ('{u}', 'P', '{deux}', now());""")
+    for migration in MIGRATIONS:
+        base.sql(migration.read_text(encoding="utf-8"))
+    # Il reste un exemplaire de chaque, et c'est le plus ancien qui est gardé.
+    assert base.sql(f"select count(*) from resultats where user_id = '{u}';") == "2"
+    assert base.sql(f"select count(*) from resultats where user_id = '{u}' and cree_le < now() - interval '1 hour';") == "1"

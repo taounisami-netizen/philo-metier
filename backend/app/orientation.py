@@ -226,9 +226,17 @@ def _normaliser(texte: str) -> str:
     return re.sub(r"[^a-z0-9]+", " ", sans_accents.lower()).strip()
 
 
+MOTS_VIDES_POSTE = MOTS_VIDES | {"suis", "actuellement", "actuel", "poste", "moi"}
+
+
 def est_le_poste_actuel(metier: FicheMetier, poste: str) -> bool:
+    """Le poste occupé est-il ce métier ? Par le titre, ou quand le poste EST un de ses alias (« dev »).
+    Un alias ne compte que s'il est tout le poste : « comptable dans une ONG » n'est pas « ONG »."""
     titre, poste = _normaliser(metier.titre), _normaliser(poste)
-    return titre == poste or (len(poste) >= 6 and (poste in titre or titre in poste))
+    if titre == poste or (len(poste) >= 6 and (poste in titre or titre in poste)):
+        return True
+    essentiel = " ".join(m for m in poste.split() if m not in MOTS_VIDES_POSTE)
+    return bool(essentiel) and essentiel in _noms(metier)
 
 
 def _noms(metier: FicheMetier) -> list[str]:

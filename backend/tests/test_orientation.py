@@ -10,6 +10,7 @@ from app.orientation import (
     Orientation,
     Voie,
     charger_metiers,
+    est_le_poste_actuel,
     libelle_duree,
     meilleure_voie,
     voie_possible,
@@ -179,6 +180,20 @@ def test_le_poste_actuel_n_est_jamais_propose():
     assert apres != avant
 
 
+@pytest.mark.parametrize("poste, metier, attendu", [
+    ("dev", "developpeur-logiciel", True),
+    ("je suis dev web", "developpeur-logiciel", True),
+    ("Développeur logiciel", "developpeur-logiciel", True),
+    ("infirmière", "infirmier", True),
+    ("comptable dans une ONG", "charge-projet-solidarite", False),  # un alias seul ne suffit pas
+    ("comptable dans une ONG", "comptable", True),
+    ("étudiant en droit", "developpeur-logiciel", False),
+    ("", "developpeur-logiciel", False),
+])
+def test_le_poste_actuel_reconnu_aussi_par_ses_alias(poste, metier, attendu):
+    assert est_le_poste_actuel(next(m for m in METIERS if m.id == metier), poste) is attendu
+
+
 # --- Le texte libre (avec un faux modèle d'embeddings) ------------------------------------------
 
 class FauxEncodeur:
@@ -289,6 +304,10 @@ from app.generation import texte_job_voulu  # noqa: E402
     ("pharmacien", "pharmacien"),
     ("dentiste", "dentiste"),
     ("pâtissière", "patissier"),
+    ("dev", "developpeur-logiciel"),
+    ("je veux être dev", "developpeur-logiciel"),
+    ("devops", "developpeur-logiciel"),
+    ("dev en cybersécurité", "analyste-cybersecurite"),
 ])
 def test_metier_vise_reconnu_par_son_nom(texte, attendu):
     vise = Orientation(METIERS).trouver_vise(texte)

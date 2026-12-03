@@ -219,7 +219,7 @@ def redaction(demande: DemandeResultat, request: Request, grille=Depends(get_gri
     analyse, passages, choix, sortie = _calculer(demande, grille, recherche, orientation)
     contenu = message_utilisateur(grille, demande.entree, analyse, demande.reponses, sortie, choix, passages[0])
     try:
-        return rediger(contenu, demande.entree)
+        return rediger(contenu, demande.entree, nb_alternatifs=len(choix.alternatifs))
     except Exception as e:  # réseau, quota, réponse invalide… : le résultat calculé reste affiché
         journaliser_erreur(e)
         raise HTTPException(503, "La rédaction par l'IA n'est pas disponible pour le moment.")

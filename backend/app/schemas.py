@@ -338,7 +338,7 @@ class Sortie(BaseModel):
     Les « pourquoi » sont d'abord des phrases types, puis remplacés par ceux de Claude (Redaction)."""
 
     metier_principal: Metier
-    metiers_alternatifs: list[Metier] = Field(min_length=2, max_length=2)
+    metiers_alternatifs: list[Metier] = Field(min_length=2, max_length=4)
     citation: Citation
     livre_a_lire: LivreConseille
     ecart_job_voulu: str | None = None
@@ -352,7 +352,7 @@ class Redaction(BaseModel):
     Il ne choisit rien : il explique, et répond à la problématique s'il y en a une."""
 
     pourquoi_metier_principal: str
-    pourquoi_metiers_alternatifs: list[str] = Field(min_length=2, max_length=2)
+    pourquoi_metiers_alternatifs: list[str] = Field(min_length=2, max_length=4)
     pourquoi_livre: str
     ecart_job_voulu: str | None = None
     reponse_problematique: ReponseProblematique | None = None

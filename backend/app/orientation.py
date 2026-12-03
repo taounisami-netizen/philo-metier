@@ -66,6 +66,9 @@ BONUS_VOULU = 0.03
 BONUS_POSTE = 0.015
 Z_MAX = 2.0
 NB_MIN_POSSIBLES = 3
+# Autres pistes montrées après le métier principal : une pour le profil dominant, une pour le
+# secondaire, puis les meilleures notes restantes.
+NB_ALTERNATIFS = 4
 
 # Métier visé (le « job voulu » écrit par l'utilisateur). On ne le reconnaît QUE par son nom ou un
 # alias écrit à la main. Le sens seul ne suffit pas : il confond deux métiers du même domaine qui
@@ -383,6 +386,8 @@ class Orientation:
         for profil in (analyse.dominant, analyse.secondaire):
             trouve = next((c for c in reste if c.metier.profil_principal == profil and c not in alternatifs), None)
             alternatifs.append(trouve or next(c for c in reste if c not in alternatifs))
+        # Puis les meilleures notes restantes (s'il en reste assez dans les moyens retenus).
+        alternatifs += [c for c in reste if c not in alternatifs][:NB_ALTERNATIFS - len(alternatifs)]
 
         etranger = None
         if partir and all(c.metier.lieu == "france" for c in [principal, *alternatifs]):

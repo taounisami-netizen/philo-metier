@@ -36,7 +36,9 @@ URL_SITE_LBA = "https://labonnealternance.apprentissage.beta.gouv.fr"
 URL_GEOCODAGE = "https://data.geopf.fr/geocodage/search"
 DELAI = 10.0              # secondes par appel : au-delà, on affiche ce qu'on a
 DUREE_CACHE = 30 * 60     # secondes
-NB_OFFRES, NB_FORMATIONS, NB_RECRUTEURS = 5, 3, 3
+NB_OFFRES, NB_FORMATIONS, NB_RECRUTEURS = 10, 6, 6
+# Appels simultanés à La bonne alternance, au plus (jusqu'à 6 métiers × 2 recherches × 3 rayons).
+APPELS_SIMULTANES = 6
 # Rien dans le rayon demandé : le site élargit tout seul (une fois par palier), plutôt que de demander un clic.
 PALIERS_ELARGIS = (60, 100)
 
@@ -123,7 +125,7 @@ class Opportunites(BaseModel):
 
 
 class DemandeOpportunites(BaseModel):
-    metiers: list[str] = Field(min_length=1, max_length=4)
+    metiers: list[str] = Field(min_length=1, max_length=6)
     latitude: float = Field(ge=-90, le=90)
     longitude: float = Field(ge=-180, le=180)
     rayon_km: int = Field(default=30, ge=5, le=100)
@@ -416,6 +418,7 @@ class ServiceOpportunites:
         self.cle = cle if cle is not None else os.environ.get("LBA_API_KEY", "").strip()
         self.transport = transport
         self.cache = Cache()
+        self._appels = asyncio.Semaphore(APPELS_SIMULTANES)
 
     @property
     def disponible(self) -> bool:
@@ -430,7 +433,8 @@ class ServiceOpportunites:
         if (en_cache := self.cache.lire(cle_cache)) is not None:
             return en_cache
         try:
-            r = await client.get(f"{URL_LBA}{chemin}", params=params, headers={"Authorization": f"Bearer {self.cle}"})
+            async with self._appels:
+                r = await client.get(f"{URL_LBA}{chemin}", params=params, headers={"Authorization": f"Bearer {self.cle}"})
         except httpx.HTTPError as e:
             raise ServiceIndisponible(f"{chemin} : {type(e).__name__}") from e
         if r.status_code != 200:
@@ -476,16 +480,19 @@ class ServiceOpportunites:
         return resultat
 
     async def pour_metier_elargi(self, client, fiche, lat: float, lon: float, rayon: int) -> OpportunitesMetier:
-        """Cherche dans le rayon demandé ; s'il n'y a rien, élargit tout seul (60, puis 100 km) et le dit."""
+        """Cherche dans le rayon demandé ; s'il n'y a ni offre ni formation (des entreprises qui recrutent
+        ne suffisent pas), élargit tout seul (60, puis 100 km) et le dit."""
         resultat = await self.pour_metier(client, fiche.id, fiche.titre, fiche.romes, lat, lon, rayon)
         for palier in PALIERS_ELARGIS:
-            vide = not resultat.offres and not resultat.formations and not resultat.recruteurs
-            if not vide or not fiche.romes or palier <= rayon:
+            if resultat.offres or resultat.formations or not fiche.romes or palier <= rayon:
                 continue
-            resultat = await self.pour_metier(client, fiche.id, fiche.titre, fiche.romes, lat, lon, palier)
-            resultat.message = (f"Rien dans un rayon de {rayon} km : le site a élargi à {palier} km."
-                                if resultat.offres or resultat.formations or resultat.recruteurs
-                                else f"Rien jusqu'à {palier} km pour l'instant.")
+            plus_large = await self.pour_metier(client, fiche.id, fiche.titre, fiche.romes, lat, lon, palier)
+            if plus_large.offres or plus_large.formations:
+                plus_large.message = f"Aucune offre ni formation dans un rayon de {rayon} km : le site a élargi à {palier} km."
+                return plus_large
+            if not resultat.recruteurs:
+                resultat = plus_large
+                resultat.message = f"Rien jusqu'à {palier} km pour l'instant."
         return resultat
 
     async def rechercher(self, demande: DemandeOpportunites, metiers: dict) -> Opportunites:

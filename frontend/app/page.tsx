@@ -54,6 +54,8 @@ const PART_DE: Record<string, string> = {
 };
 
 const EN_LETTRES = ["zéro", "une", "deux", "trois"];
+// Autres pistes montrées d'emblée ; les suivantes attendent un clic (« Voir 2 autres pistes »).
+const PISTES_VISIBLES = 2;
 
 const NOMS_PROFILS: Record<string, string> = {
   stoique: "Le stoïque",
@@ -912,7 +914,7 @@ function PageResultat({
             metier={sortie.metier_principal}
             texte={redaction?.pourquoi_metier_principal ?? sortie.metier_principal.pourquoi}
           />
-          {sortie.metiers_alternatifs.map((m, i) => (
+          {sortie.metiers_alternatifs.slice(0, PISTES_VISIBLES).map((m, i) => (
             <CarteMetier
               key={m.titre}
               etiquette="Autre piste"
@@ -920,6 +922,23 @@ function PageResultat({
               texte={redaction?.pourquoi_metiers_alternatifs[i] ?? m.pourquoi}
             />
           ))}
+          {sortie.metiers_alternatifs.length > PISTES_VISIBLES && (
+            <details className="autres-pistes">
+              <summary>
+                Voir {sortie.metiers_alternatifs.length - PISTES_VISIBLES} autres pistes
+              </summary>
+              <div className="grille-metiers">
+                {sortie.metiers_alternatifs.slice(PISTES_VISIBLES).map((m, i) => (
+                  <CarteMetier
+                    key={m.titre}
+                    etiquette="Autre piste"
+                    metier={m}
+                    texte={redaction?.pourquoi_metiers_alternatifs[i + PISTES_VISIBLES] ?? m.pourquoi}
+                  />
+                ))}
+              </div>
+            </details>
+          )}
           {sortie.metier_etranger && (
             <CarteMetier
               etiquette="Si tu pars à l'étranger"

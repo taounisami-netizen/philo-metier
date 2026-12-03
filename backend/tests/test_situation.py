@@ -104,7 +104,7 @@ def test_les_metiers_respectent_les_moyens(client):
 
 def test_avec_claude_la_reponse_est_transmise(client, monkeypatch):
     monkeypatch.setenv("ANTHROPIC_API_KEY", "fausse-cle")
-    monkeypatch.setattr(api, "rediger", lambda *a: faux_redaction(job=False, problematique=reponse_problematique()))
+    monkeypatch.setattr(api, "rediger", lambda *a, **k: faux_redaction(job=False, problematique=reponse_problematique()))
     data = client.post("/api/redaction", json={"entree": ENTREE, "reponses": reponses_toutes()}).json()
     assert data["reponse_problematique"]["options"][0]["titre"] == "Infirmière en santé au travail"
 

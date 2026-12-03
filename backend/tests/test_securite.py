@@ -36,7 +36,7 @@ def demande():
 
 def test_la_cle_n_apparait_dans_aucune_reponse(client, monkeypatch):
     monkeypatch.setenv("ANTHROPIC_API_KEY", FAUSSE_CLE)
-    monkeypatch.setattr(api, "rediger", lambda *a: faux_redaction())
+    monkeypatch.setattr(api, "rediger", lambda *a, **k: faux_redaction())
     for r in (client.get("/api/sante"), client.get("/api/questionnaire"),
               client.post("/api/resultat", json=demande()),
               client.post("/api/redaction", json=demande()),
@@ -76,7 +76,7 @@ def test_limite_par_jour():
 def test_budget_claude_du_jour_puis_resultat_calcule_seul(client, monkeypatch):
     monkeypatch.setenv("ANTHROPIC_API_KEY", FAUSSE_CLE)
     appels = []
-    monkeypatch.setattr(api, "rediger", lambda *a: appels.append(1) or faux_redaction())
+    monkeypatch.setattr(api, "rediger", lambda *a, **k: appels.append(1) or faux_redaction())
     etat["limiteur_redaction"] = Limiteur(par_minute=100, par_jour=100, llm_par_jour=2)
     codes = [client.post("/api/redaction", json=demande()).status_code for _ in range(4)]
     assert codes == [200, 200, 503, 503]
@@ -86,7 +86,7 @@ def test_budget_claude_du_jour_puis_resultat_calcule_seul(client, monkeypatch):
 
 def test_la_redaction_a_sa_propre_limite_par_minute(client, monkeypatch):
     monkeypatch.setenv("ANTHROPIC_API_KEY", FAUSSE_CLE)
-    monkeypatch.setattr(api, "rediger", lambda *a: faux_redaction())
+    monkeypatch.setattr(api, "rediger", lambda *a, **k: faux_redaction())
     codes = [client.post("/api/redaction", json=demande()).status_code for _ in range(7)]
     assert codes[:5] == [200] * 5 and codes[5:] == [429] * 2
 

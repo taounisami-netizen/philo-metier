@@ -106,7 +106,8 @@ def test_sans_moyens_le_metier_vient_du_profil_dominant(dominant):
     assert resultat.alternatifs[0].metier.profil_principal == dominant
     assert resultat.alternatifs[1].metier.profil_principal == secondaire
     assert resultat.assouplissements == []
-    assert len({c.metier.id for c in [resultat.principal, *resultat.alternatifs]}) == 3
+    assert len(resultat.alternatifs) == 4
+    assert len({c.metier.id for c in [resultat.principal, *resultat.alternatifs]}) == 5
 
 
 def test_memes_donnees_meme_choix():
@@ -372,3 +373,12 @@ def test_texte_job_voulu_dit_ce_qui_a_ete_fait():
     absent = texte_job_voulu("infirmière", None, [proche])
     assert "pas encore dans notre liste" in absent and "Aide-soignant" in absent
     assert "onisep.fr" in texte_job_voulu("astronaute", None, [])
+
+
+def test_les_pistes_en_plus_suivent_la_note_sans_doublon():
+    resultat = Orientation(METIERS).orienter(analyse("sceptique", "batisseur"), entree())
+    alternatifs = resultat.alternatifs
+    assert len(alternatifs) == 4 and len({c.metier.id for c in alternatifs}) == 4
+    assert resultat.principal not in alternatifs
+    # Les deux dernières pistes : les meilleures notes parmi celles qui restent.
+    assert alternatifs[2].note >= alternatifs[3].note

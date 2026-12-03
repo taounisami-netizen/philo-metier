@@ -319,7 +319,7 @@ def sortie_calculee(grille: Grille, entree: Entree, analyse: AnalyseProfil, pass
                     orientation: ResultatOrientation, alea: random.Random) -> Sortie:
     dominant = grille.profil(analyse.dominant)
     secondaire = grille.profil(analyse.secondaire)
-    principal, (alt_dominant, alt_secondaire) = orientation.principal, orientation.alternatifs
+    principal = orientation.principal
     citation = citation_depuis(passages[0])
     livre = next((l for l in dominant.livres if _meme_titre(l.titre, citation.livre)), None) or alea.choice(dominant.livres)
 
@@ -346,7 +346,7 @@ def sortie_calculee(grille: Grille, entree: Entree, analyse: AnalyseProfil, pass
         etranger = fiche(orientation.etranger, orientation.etranger.metier.description)
     return Sortie(
         metier_principal=fiche(principal, f"{esprit(dominant)} {principal.metier.description}"),
-        metiers_alternatifs=[fiche(c, pourquoi_alt(c)) for c in (alt_dominant, alt_secondaire)],
+        metiers_alternatifs=[fiche(c, pourquoi_alt(c)) for c in orientation.alternatifs],
         metier_etranger=etranger,
         metier_vise=fiche(vise, vise.metier.description) if vise else None,
         proches_du_vise=[m.titre for m in recherche.proches] if recherche and not vise else [],
@@ -365,15 +365,15 @@ CONSIGNES = """Tu es un conseiller d'orientation qui connaît très bien la phil
 tu tutoies l'utilisateur, avec un ton chaleureux et précis, sans flatterie.
 
 Un algorithme a DÉJÀ fait les choix, à partir du questionnaire et des moyens de l'utilisateur : son \
-profil philosophique, le métier qu'il vise s'il a pu le reconnaître, un métier principal et deux \
-métiers alternatifs (chacun avec la voie d'accès la plus réaliste pour lui), une citation tirée d'un \
+profil philosophique, le métier qu'il vise s'il a pu le reconnaître, un métier principal et deux à \
+quatre métiers alternatifs (chacun avec la voie d'accès la plus réaliste pour lui), une citation tirée d'un \
 livre et un livre à lire. Tu ne changes AUCUN de ces choix : tu les expliques.
 
 Rends ton travail en appelant OBLIGATOIREMENT l'outil rediger_resultat, sans écrire de texte autour. \
 Ses champs ont cette forme :
 {
   "pourquoi_metier_principal": "...",
-  "pourquoi_metiers_alternatifs": ["...", "..."],
+  "pourquoi_metiers_alternatifs": ["...", "...", ...],
   "pourquoi_livre": "...",
   "ecart_job_voulu": "..." ou null,
   "reponse_problematique": {
@@ -395,8 +395,9 @@ reste : au poste de contrôle, c'est tout le métier. »). Paraphrase l'idée : 
 entre guillemets attribuée à un auteur. Puis rattache-la à UNE réponse concrète qu'il a donnée.
 - "pourquoi_metier_principal" : 2 ou 3 phrases, 60 mots au plus : l'idée du philosophe, le lien avec le \
 métier, puis sa réponse au questionnaire.
-- "pourquoi_metiers_alternatifs" : 1 ou 2 phrases pour chacun (35 mots au plus), dans l'ordre donné, \
-avec un philosophe différent de celui du métier principal quand c'est possible.
+- "pourquoi_metiers_alternatifs" : EXACTEMENT un texte par alternative listée, dans l'ordre donné ; 1 ou \
+2 phrases pour chacun (35 mots au plus), avec un philosophe différent de celui du métier principal quand \
+c'est possible, et sans répéter le même philosophe d'une alternative à l'autre si le profil en a assez.
 - N'écris jamais qu'un de ces métiers ne lui convient pas ou ne respecte pas ses moyens : ils ont été \
 choisis pour les respecter. Si l'algorithme a dû assouplir une contrainte, c'est indiqué : mentionne-le \
 avec tact dans "pourquoi_metier_principal".
@@ -498,8 +499,7 @@ Scores : {scores}
 
 CHOIX DE L'ALGORITHME (à expliquer, pas à modifier)
 {_ligne_vise(entree, orientation)}{note_assouplie}{_ligne_metier("Métier principal", orientation.principal)}
-{_ligne_metier("Alternative 1", orientation.alternatifs[0])}
-{_ligne_metier("Alternative 2", orientation.alternatifs[1])}
+{chr(10).join(_ligne_metier(f"Alternative {i}", c) for i, c in enumerate(orientation.alternatifs, 1))}
 {_ligne_metier("Piste à l'étranger (affichée à part, sans texte de ta part)", orientation.etranger) if orientation.etranger else ""}
 Citation affichée : « {c.texte} » ({c.auteur}, {c.livre})
 Livre à lire : {sortie.livre_a_lire.titre} ({sortie.livre_a_lire.auteur})
@@ -555,7 +555,9 @@ def _lire_reponse(reponse) -> dict:
     return _extraire_json(texte)  # au cas où le modèle répondrait quand même en texte
 
 
-def _verifier(redaction: Redaction, entree: Entree) -> Redaction:
+def _verifier(redaction: Redaction, entree: Entree, nb_alternatifs: int | None = None) -> Redaction:
+    if nb_alternatifs is not None and len(redaction.pourquoi_metiers_alternatifs) != nb_alternatifs:
+        raise ValueError(f"{len(redaction.pourquoi_metiers_alternatifs)} textes d'alternatives pour {nb_alternatifs} métiers")
     if entree.job_voulu is None:
         redaction.ecart_job_voulu = None
     elif not redaction.ecart_job_voulu:
@@ -567,7 +569,7 @@ def _verifier(redaction: Redaction, entree: Entree) -> Redaction:
     return redaction
 
 
-def rediger(contenu: str, entree: Entree) -> Redaction:
+def rediger(contenu: str, entree: Entree, nb_alternatifs: int | None = None) -> Redaction:
     """Demande à Claude les explications. Lève RuntimeError si la réponse reste inexploitable."""
     import anthropic  # importé seulement si une clé est configurée
 
@@ -582,7 +584,7 @@ def rediger(contenu: str, entree: Entree) -> Redaction:
             tools=[OUTIL_RESULTAT], tool_choice={"type": "auto"},
         )
         try:
-            return _verifier(Redaction.model_validate(_lire_reponse(reponse)), entree)
+            return _verifier(Redaction.model_validate(_lire_reponse(reponse)), entree, nb_alternatifs)
         except (ValueError, ValidationError) as e:
             derniere_erreur = e
     raise RuntimeError(f"Réponse du LLM inexploitable : {_resume_erreur(derniere_erreur)}")

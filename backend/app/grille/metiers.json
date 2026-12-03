@@ -1836,7 +1836,10 @@
     }
    ],
    "liens": [],
-   "romes": []
+   "romes": [
+    "M1806",
+    "M1402"
+   ]
   },
   {
    "id": "data-scientist",
@@ -2281,7 +2284,10 @@
      "url": "https://www.onisep.fr/http/redirection/metier/slug/MET.7836"
     }
    ],
-   "romes": []
+   "romes": [
+    "E1101",
+    "E1104"
+   ]
   },
   {
    "id": "designer-graphique",
@@ -3016,7 +3022,9 @@
      "url": "https://www.onisep.fr/http/redirection/metier/slug/MET.7817"
     }
    ],
-   "romes": []
+   "romes": [
+    "A1408"
+   ]
   },
   {
    "id": "volontaire-solidarite",
@@ -3815,7 +3823,9 @@
      "url": "https://www.onisep.fr/http/redirection/metier/slug/MET.336"
     }
    ],
-   "romes": []
+   "romes": [
+    "K1706"
+   ]
   },
   {
    "id": "commercial",
@@ -3888,7 +3898,9 @@
      "url": "https://www.onisep.fr/http/redirection/metier/slug/MET.171"
     }
    ],
-   "romes": []
+   "romes": [
+    "A1504"
+   ]
   },
   {
    "id": "estheticienne",
@@ -4029,7 +4041,9 @@
      "url": "https://www.onisep.fr/http/redirection/metier/slug/MET.787"
     }
    ],
-   "romes": []
+   "romes": [
+    "J1104"
+   ]
   },
   {
    "id": "conseiller-bancaire",
@@ -4355,7 +4369,9 @@
      "url": "https://www.onisep.fr/http/redirection/metier/slug/MET.767"
     }
    ],
-   "romes": []
+   "romes": [
+    "J1202"
+   ]
   },
   {
    "id": "dentiste",
@@ -4385,7 +4401,9 @@
      "url": "https://www.onisep.fr/http/redirection/metier/slug/MET.870"
     }
    ],
-   "romes": []
+   "romes": [
+    "J1103"
+   ]
   },
   {
    "id": "patissier",

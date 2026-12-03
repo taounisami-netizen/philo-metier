@@ -52,7 +52,7 @@ def demande(job_voulu="Chef de projet", situation=None):
 
 
 def faux_redaction(job=True, problematique=None):
-    return Redaction(pourquoi_metier_principal="Rédigé par Claude.", pourquoi_metiers_alternatifs=["Un.", "Deux."],
+    return Redaction(pourquoi_metier_principal="Rédigé par Claude.", pourquoi_metiers_alternatifs=["Un.", "Deux.", "Trois.", "Quatre."],
                      pourquoi_livre="Pour toi.", ecart_job_voulu="Proche par la méthode." if job else None,
                      reponse_problematique=problematique)
 
@@ -75,7 +75,8 @@ def test_resultat_calcule_sans_ia(client):
     titres = {m.titre for m in charger_metiers()}
     assert sortie["metier_principal"]["titre"] in titres                 # vient du tableau
     assert all(m["titre"] in titres for m in sortie["metiers_alternatifs"])
-    assert len({sortie["metier_principal"]["titre"], *(m["titre"] for m in sortie["metiers_alternatifs"])}) == 3
+    assert len(sortie["metiers_alternatifs"]) == 4
+    assert len({sortie["metier_principal"]["titre"], *(m["titre"] for m in sortie["metiers_alternatifs"])}) == 5
     assert sortie["metier_principal"]["acces"]["voie"]                    # avec sa voie d'accès
     assert sortie["citation"]["texte"] in PASSAGE_EPICTETE                # extrait réel
     assert sortie["ecart_job_voulu"]                                      # job voulu → écart rempli
@@ -133,7 +134,7 @@ def test_redaction_impossible_sans_cle(client):
 def test_redaction_par_claude(client, monkeypatch):
     monkeypatch.setenv("ANTHROPIC_API_KEY", "fausse-cle")
     recu = {}
-    monkeypatch.setattr(api, "rediger", lambda contenu, entree: recu.update(contenu=contenu) or faux_redaction())
+    monkeypatch.setattr(api, "rediger", lambda contenu, entree, **k: recu.update(contenu=contenu) or faux_redaction())
     assert client.post("/api/resultat", json=demande()).json()["redaction_possible"] is True
     r = client.post("/api/redaction", json=demande())
     assert r.status_code == 200, r.text
@@ -324,3 +325,14 @@ def test_modele_lu_au_moment_de_l_appel(monkeypatch):
     assert generation.modele_claude() == generation.MODELE_PAR_DEFAUT
     monkeypatch.setenv("CLAUDE_MODEL", "modele-de-test")
     assert generation.modele_claude() == "modele-de-test"
+
+
+def test_un_texte_par_piste_sinon_seconde_chance(monkeypatch):
+    import anthropic
+    deux = {**_redaction_json(), "pourquoi_metiers_alternatifs": ["Un.", "Deux."]}
+    trop_court = _Bloc(content=[_Bloc(type="tool_use", input=deux)], stop_reason="tool_use")
+    complet = _Bloc(content=[_Bloc(type="tool_use", input=_redaction_json())], stop_reason="tool_use")
+    appels = []
+    monkeypatch.setattr(anthropic, "Anthropic", _faux_client_successif([trop_court, complet], appels))
+    redaction = generation.rediger("contenu", ENTREE_JOB, nb_alternatifs=4)
+    assert len(redaction.pourquoi_metiers_alternatifs) == 4 and len(appels) == 2

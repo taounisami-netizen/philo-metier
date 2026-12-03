@@ -297,6 +297,18 @@ function CarteRecruteur({ r }: { r: Recruteur }) {
 export const cleOffre = (metier: string, o: Offre) => `o|${metier}|${o.titre}|${o.entreprise}|${o.ville}`;
 export const cleFormation = (metier: string, f: Formation) => `f|${metier}|${f.intitule}|${f.organisme}|${f.ville}`;
 
+// Combien d'éléments montrés avant « Voir les autres » (l'API en renvoie jusqu'à 10 offres, 6 formations, 6 entreprises).
+const VISIBLES = { offres: 4, formations: 3, recruteurs: 3 };
+
+function VoirPlus({ reste, mot, deplier }: { reste: number; mot: string; deplier: () => void }) {
+  if (reste <= 0) return null;
+  return (
+    <button type="button" className="lien voir-plus" onClick={deplier}>
+      Voir {reste === 1 ? `l'autre ${mot}` : `les ${reste} autres ${mot}s`}
+    </button>
+  );
+}
+
 function BlocMetier({ m, ouvert, selection, basculer, garder }: {
   m: OpportunitesMetier;
   ouvert: boolean;
@@ -307,6 +319,11 @@ function BlocMetier({ m, ouvert, selection, basculer, garder }: {
   const complet = selection.length >= MAX_COMPARES;
   const choisi = (cle: string) => selection.some((c) => c.cle === cle);
   const recruteurs = m.recruteurs ?? [];
+  // Les premières d'abord ; le reste attend un clic, pour que la page reste lisible.
+  const [tout, setTout] = useState({ offres: false, formations: false, recruteurs: false });
+  const offres = tout.offres ? m.offres : m.offres.slice(0, VISIBLES.offres);
+  const formations = tout.formations ? m.formations : m.formations.slice(0, VISIBLES.formations);
+  const recruteursVus = tout.recruteurs ? recruteurs : recruteurs.slice(0, VISIBLES.recruteurs);
   const vide = !m.offres.length && !m.formations.length && !recruteurs.length;
   const pluriel = (n: number, mot: string) => `${n} ${mot}${n > 1 ? "s" : ""}`;
   const resume = vide
@@ -329,13 +346,14 @@ function BlocMetier({ m, ouvert, selection, basculer, garder }: {
         <>
           <h3>Offres en alternance</h3>
           <ul className="cartes">
-            {m.offres.map((o) => (
+            {offres.map((o) => (
               <CarteOffre key={cleOffre(m.metier_id, o)} o={o} comparer={{
                 choisi: choisi(cleOffre(m.metier_id, o)), complet,
                 basculer: () => basculer({ cle: cleOffre(m.metier_id, o), type: "offre", metier: m.titre, offre: o }),
               }} garder={garder("offre", cleOffre(m.metier_id, o), m.titre, o)} />
             ))}
           </ul>
+          <VoirPlus reste={m.offres.length - offres.length} mot="offre" deplier={() => setTout({ ...tout, offres: true })} />
         </>
       )}
       {m.formations.length > 0 && (
@@ -343,13 +361,14 @@ function BlocMetier({ m, ouvert, selection, basculer, garder }: {
           <h3>Formations en apprentissage</h3>
           <p className="douce petite">En apprentissage, la formation ne coûte rien à l'apprenti : l'employeur et son opérateur de compétences la financent.</p>
           <ul className="cartes">
-            {m.formations.map((f) => (
+            {formations.map((f) => (
               <CarteFormation key={cleFormation(m.metier_id, f)} f={f} comparer={{
                 choisi: choisi(cleFormation(m.metier_id, f)), complet,
                 basculer: () => basculer({ cle: cleFormation(m.metier_id, f), type: "formation", metier: m.titre, formation: f }),
               }} garder={garder("formation", cleFormation(m.metier_id, f), m.titre, f)} />
             ))}
           </ul>
+          <VoirPlus reste={m.formations.length - formations.length} mot="formation" deplier={() => setTout({ ...tout, formations: true })} />
         </>
       )}
       {recruteurs.length > 0 && (
@@ -360,10 +379,11 @@ function BlocMetier({ m, ouvert, selection, basculer, garder }: {
             spontanée a ses chances.
           </p>
           <ul className="cartes">
-            {recruteurs.map((r) => (
+            {recruteursVus.map((r) => (
               <CarteRecruteur key={`${r.nom}-${r.ville}`} r={r} />
             ))}
           </ul>
+          <VoirPlus reste={recruteurs.length - recruteursVus.length} mot="entreprise" deplier={() => setTout({ ...tout, recruteurs: true })} />
         </>
       )}
       {m.voir_plus &&

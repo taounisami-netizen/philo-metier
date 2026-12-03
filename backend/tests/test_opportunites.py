@@ -205,11 +205,11 @@ def test_rien_dans_le_rayon_le_site_elargit_tout_seul():
     demande = DemandeOpportunites(metiers=["boulanger"], latitude=NANTERRE[0], longitude=NANTERRE[1], rayon_km=30)
     m = lancer(service(api).rechercher(demande, METIERS)).metiers[0]
     assert m.rayon_km == 60 and [o.titre for o in m.offres] == ["Loin"]
-    assert m.message == "Rien dans un rayon de 30 km : le site a élargi à 60 km."
+    assert m.message == "Aucune offre ni formation dans un rayon de 30 km : le site a élargi à 60 km."
     assert sorted(set(rayons)) == [30, 60]  # on s'arrête dès qu'il y a quelque chose
 
 
-def test_des_entreprises_qui_recrutent_suffisent_a_ne_pas_elargir():
+def test_des_entreprises_seules_gardees_si_rien_de_mieux_plus_loin():
     def api(requete):
         if requete.url.path.endswith("/job/v1/search"):
             return httpx.Response(200, json={"jobs": [], "recruiters": [recruteur("Agence", 48.9, 2.2)]})
@@ -218,6 +218,33 @@ def test_des_entreprises_qui_recrutent_suffisent_a_ne_pas_elargir():
     demande = DemandeOpportunites(metiers=["boulanger"], latitude=NANTERRE[0], longitude=NANTERRE[1], rayon_km=30)
     m = lancer(service(api).rechercher(demande, METIERS)).metiers[0]
     assert m.rayon_km == 30 and m.message is None and m.recruteurs[0].secteur == "Agences immobilières"
+
+
+def test_des_entreprises_seules_ne_suffisent_pas_on_cherche_des_offres_plus_loin():
+    def api(requete):
+        loin = int(requete.url.params["radius"]) >= 60
+        if requete.url.path.endswith("/job/v1/search"):
+            return httpx.Response(200, json={"jobs": [offre("Loin", "A", 49.3, 2.6)] if loin else [],
+                                             "recruiters": [recruteur("Agence", 48.9, 2.2)]})
+        return httpx.Response(200, json={"data": []})
+
+    demande = DemandeOpportunites(metiers=["boulanger"], latitude=NANTERRE[0], longitude=NANTERRE[1], rayon_km=30)
+    m = lancer(service(api).rechercher(demande, METIERS)).metiers[0]
+    assert m.rayon_km == 60 and [o.titre for o in m.offres] == ["Loin"] and m.recruteurs
+    assert m.message == "Aucune offre ni formation dans un rayon de 30 km : le site a élargi à 60 km."
+
+
+def test_jusqu_a_six_metiers_et_dix_offres():
+    def api(requete):
+        if requete.url.path.endswith("/job/v1/search"):
+            return httpx.Response(200, json={"jobs": [offre(f"O{i}", "A", 48.9, 2.2) for i in range(14)], "recruiters": []})
+        return httpx.Response(200, json={"data": []})
+
+    ids = [i for i, m in METIERS.items() if m.romes][:6]
+    demande = DemandeOpportunites(metiers=ids, latitude=NANTERRE[0], longitude=NANTERRE[1], rayon_km=30)
+    sortie = lancer(service(api).rechercher(demande, METIERS)).metiers
+    assert len(sortie) == 6
+    assert all(len(m.offres) == 10 and m.nb_offres == 14 for m in sortie)
 
 
 def test_majuscules_adoucies_sigles_gardes():

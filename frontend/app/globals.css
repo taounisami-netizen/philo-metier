@@ -392,6 +392,12 @@ button {
 .note-vise { font-size: 1rem; color: var(--encre-douce); border-left: 3px solid var(--trait); padding-left: 1rem; }
 
 .grille-metiers { display: grid; grid-template-columns: repeat(auto-fill, minmax(16.5rem, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
+/* Les pistes en plus : repliées sous la grille, et dépliées dans la même grille. */
+.grille-metiers > .autres-pistes { grid-column: 1 / -1; }
+.autres-pistes > summary { cursor: pointer; color: var(--vert-de-gris-fonce); padding: 0.4rem 0; }
+.autres-pistes > summary:focus-visible { outline: 2px solid var(--vert-de-gris); outline-offset: 2px; }
+.autres-pistes[open] > summary { margin-bottom: 1rem; }
+.autres-pistes .grille-metiers { margin-bottom: 0; }
 .carte-metier {
   background: var(--carte); border: 1px solid var(--trait); border-radius: 6px; padding: 1rem 1.2rem 0.9rem;
   display: flex; flex-direction: column;
@@ -491,3 +497,6 @@ details.plus > p { font-size: 0.95rem; }
 .connexion > p.petite { max-width: 36rem; }
 .candidatures > li { margin: 0; }
 .candidature details.plus { margin: 0.2rem 0; }
+
+/* « Voir les autres offres » : sous la liste, discret. */
+.voir-plus { display: inline-block; margin: -0.1rem 0 1.1rem; font-size: 0.95rem; }

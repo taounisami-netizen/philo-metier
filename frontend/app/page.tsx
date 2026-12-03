@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   chargerQuestionnaire,
   demanderRedaction,
@@ -31,7 +31,14 @@ import {
 } from "@/lib/compte";
 import OffresEtFormations from "@/components/OffresEtFormations";
 
-type Etape = "accueil" | "situation" | "questions" | "attente" | "resultat";
+// Ordre du parcours : on accroche d'abord (les questions), on demande les moyens ensuite (facultatif).
+type Etape = "accueil" | "toi" | "questions" | "situation" | "attente" | "resultat";
+const PARCOURS: { etape: Etape; libelle: string }[] = [
+  { etape: "toi", libelle: "Toi" },
+  { etape: "questions", libelle: "Les questions" },
+  { etape: "situation", libelle: "Ta situation" },
+  { etape: "resultat", libelle: "Ton résultat" },
+];
 // Les explications de Claude arrivent après le résultat calculé.
 type EtatRedaction = "attente" | "faite" | "indisponible";
 
@@ -92,9 +99,16 @@ export default function Page() {
       });
   }, []);
 
-  async function terminer() {
+  async function terminer(finale: Entree = entree) {
     if (!questionnaire) return;
-    await calculer(entree, questionnaire.questions.map((q) => reponses[q.id]));
+    setEntree(finale);
+    await calculer(finale, questionnaire.questions.map((q) => reponses[q.id]));
+  }
+
+  // Changer d'étape : on remonte en haut, et le nouvel écran glisse doucement à sa place.
+  function aller(e: Etape) {
+    setEtape(e);
+    window.scrollTo(0, 0);
   }
 
   // Un résultat gardé dans « Mon espace » à rouvrir : même calcul, mêmes réponses, même résultat.
@@ -139,7 +153,7 @@ export default function Page() {
         });
     } catch (e) {
       setErreurServeur(`Le résultat n'a pas pu être calculé : ${(e as Error).message}`);
-      setEtape("questions");
+      setEtape("situation");
     }
   }
 
@@ -155,28 +169,20 @@ export default function Page() {
 
   return (
     <main className={etape === "resultat" && resultat ? "page page-large" : "page"}>
+      {(etape === "toi" || etape === "questions" || etape === "situation") && <Parcours etape={etape} />}
       {etape === "accueil" && (
-        <Accueil
+        <Accueil erreurServeur={erreurServeur} reveil={reveil} commencer={() => aller("toi")} />
+      )}
+      {etape === "toi" && (
+        <EcranToi
           entree={entree}
           setEntree={setEntree}
           statuts={questionnaire?.statuts ?? []}
-          erreurServeur={erreurServeur}
           pret={questionnaire !== null}
           reveil={reveil}
-          maxChoix={questionnaire?.max_choix ?? 2}
-          commencer={() => setEtape("situation")}
-        />
-      )}
-      {etape === "situation" && questionnaire && (
-        <EcranSituation
-          champs={questionnaire.situation}
-          situation={entree.situation ?? SITUATION_VIDE}
-          setSituation={(situation) => setEntree({ ...entree, situation })}
-          retour={() => setEtape("accueil")}
-          continuer={() => {
-            setEtape("questions");
-            window.scrollTo(0, 0);
-          }}
+          erreurServeur={erreurServeur}
+          retour={() => aller("accueil")}
+          continuer={() => aller("questions")}
         />
       )}
       {etape === "questions" && questionnaire && (
@@ -186,12 +192,22 @@ export default function Page() {
           setIndex={setIndex}
           reponses={reponses}
           setReponses={setReponses}
+          retour={() => aller("toi")}
+          terminer={() => aller("situation")}
+        />
+      )}
+      {etape === "situation" && questionnaire && (
+        <EcranSituation
+          champs={questionnaire.situation}
+          entree={entree}
+          setEntree={setEntree}
           erreurServeur={erreurServeur}
-          terminer={terminer}
+          retour={() => aller("questions")}
+          voir={(finale) => terminer(finale)}
         />
       )}
       {etape === "attente" && (
-        <section className="attente" aria-live="polite">
+        <section className="attente glisse" aria-live="polite">
           <p>Lecture de tes philosophes en cours…</p>
           <p className="douce petite">Calcul de ton profil, puis recherche des métiers et des passages qui te ressemblent.</p>
         </section>
@@ -211,15 +227,104 @@ export default function Page() {
 
 /* ------------------------------------------------------------------------- */
 
-function Accueil(props: {
+// Le fil du parcours, en haut des étapes : où l'on est, ce qui est fait, ce qui reste.
+function Parcours({ etape }: { etape: Etape }) {
+  const rang = PARCOURS.findIndex((p) => p.etape === etape);
+  return (
+    <nav className="parcours" aria-label="Étapes">
+      <ol>
+        {PARCOURS.map((p, i) => (
+          <li key={p.etape} className={i < rang ? "fait" : i === rang ? "actuelle" : ""}
+              aria-current={i === rang ? "step" : undefined}>
+            {p.libelle}
+          </li>
+        ))}
+      </ol>
+    </nav>
+  );
+}
+
+// Préférence du système : si la personne a demandé moins d'animations, on n'anime rien.
+function mouvementReduit(): boolean {
+  return typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
+/* ------------------------------------------------------------------------- */
+
+function Accueil(props: { erreurServeur: string | null; reveil: boolean; commencer: () => void }) {
+  return (
+    <section className="accueil glisse">
+      <h1>Le métier que TA philosophie t&apos;aurait choisi</h1>
+      <p className="chapeau">
+        Treize questions tirées des grands débats de la philosophie. À la fin : ton trait dominant, le philosophe qui te
+        ressemble, une phrase tirée de ses livres, et les métiers que tu pourrais faire, avec des offres près de chez toi.
+      </p>
+      <ol className="deroule">
+        <li><strong>Toi</strong> : ton poste et ton statut, en deux clics.</li>
+        <li><strong>Les questions</strong> : treize dilemmes, environ cinq minutes.</li>
+        <li><strong>Ta situation</strong> : tes moyens, si tu veux des pistes réalistes. Facultatif.</li>
+      </ol>
+      {props.reveil && (
+        <p className="indication" role="status">
+          Le serveur se réveille, cela peut prendre jusqu&apos;à une minute. Tu peux commencer en attendant.
+        </p>
+      )}
+      {props.erreurServeur && <p className="erreur">{props.erreurServeur}</p>}
+      <button className="bouton bouton-grand" type="button" onClick={props.commencer}>
+        Commencer
+      </button>
+    </section>
+  );
+}
+
+/* ------------------------------------------------------------------------- */
+
+// Un choix parmi quelques-uns, en boutons (un clic, tout est visible). Re-cliquer retire le choix
+// quand le champ est facultatif.
+function Choix(props: {
+  id: string;
+  libelle: string;
+  indication?: string;
+  options: { valeur: string; libelle: string }[];
+  valeur: string | null;
+  choisir: (v: string | null) => void;
+  facultatif?: boolean;
+  invalide?: boolean;
+}) {
+  return (
+    <div className="champ" role="radiogroup" aria-labelledby={`${props.id}-titre`} aria-invalid={props.invalide}>
+      <p className="libelle" id={`${props.id}-titre`}>{props.libelle}</p>
+      {props.indication && <p className="indication">{props.indication}</p>}
+      <div className="puces">
+        {props.options.map((o) => {
+          const choisi = props.valeur === o.valeur;
+          return (
+            <button
+              key={o.valeur}
+              type="button"
+              role="radio"
+              aria-checked={choisi}
+              className="puce"
+              onClick={() => props.choisir(choisi && props.facultatif ? null : o.valeur)}
+            >
+              {o.libelle}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function EcranToi(props: {
   entree: Entree;
   setEntree: (e: Entree) => void;
   statuts: { valeur: string; libelle: string }[];
-  erreurServeur: string | null;
   pret: boolean;
   reveil: boolean;
-  maxChoix: number;
-  commencer: () => void;
+  erreurServeur: string | null;
+  retour: () => void;
+  continuer: () => void;
 }) {
   const { entree, setEntree } = props;
   const [tente, setTente] = useState(false);
@@ -229,172 +334,56 @@ function Accueil(props: {
   function valider(e: React.FormEvent) {
     e.preventDefault();
     setTente(true);
-    if (posteValide && statutValide) props.commencer();
+    if (posteValide && statutValide && props.pret) props.continuer();
   }
 
   return (
-    <section className="accueil">
-      <h1>Le métier que TA philosophie t'aurait choisi</h1>
-      <p className="chapeau">
-        Treize questions tirées des grands débats de la philosophie. À la fin : ton trait dominant, le philosophe qui te
-        ressemble, une phrase tirée de ses livres, et le métier que tu aurais pu faire. Si tu décris ta situation, tu
-        reçois aussi des pistes concrètes, réalistes avec tes moyens.
-      </p>
-      <p className="regle">
-        À chaque question, tu peux cocher jusqu'à <strong>{EN_LETTRES[props.maxChoix] ?? props.maxChoix} réponses</strong>.
-        Mais si tu peux n'en garder qu'une, fais-le : c'est en tranchant qu'on révèle sa philosophie.
-      </p>
+    <section className="glisse">
+      <button type="button" className="retour" onClick={props.retour}>
+        ← Accueil
+      </button>
+      <h1>D&apos;abord, toi</h1>
+      <p className="chapeau">Deux réponses pour situer tes pistes. Rien n&apos;est gardé sans ton accord.</p>
 
       <form onSubmit={valider} noValidate>
         <div className="champ">
-          <label htmlFor="poste">Ton poste actuel</label>
+          <label htmlFor="poste">Ton poste actuel, ou tes études</label>
           <input
             id="poste"
             type="text"
+            autoFocus
             placeholder="ex. développeur, infirmière, étudiant en droit"
             value={entree.poste_actuel}
             maxLength={120}
             onChange={(e) => setEntree({ ...entree, poste_actuel: e.target.value })}
             aria-invalid={tente && !posteValide}
           />
-          {tente && !posteValide && <p className="erreur">Indique ton poste (ou tes études) en quelques mots.</p>}
+          {tente && !posteValide && <p className="erreur">Indique ton poste ou tes études en quelques mots.</p>}
         </div>
 
-        <div className="champ">
-          <label htmlFor="statut">Ton statut</label>
-          <select
+        {props.statuts.length > 0 ? (
+          <Choix
             id="statut"
-            value={entree.statut}
-            onChange={(e) => setEntree({ ...entree, statut: e.target.value })}
-            aria-invalid={tente && !statutValide}
-          >
-            <option value="">Choisir…</option>
-            {props.statuts.map((s) => (
-              <option key={s.valeur} value={s.valeur}>
-                {s.libelle}
-              </option>
-            ))}
-          </select>
-          {tente && !statutValide && <p className="erreur">Choisis ton statut.</p>}
-        </div>
-
-        <div className="champ">
-          <label htmlFor="job">Le métier que tu voudrais faire</label>
-          <p className="indication">Facultatif. Si tu le remplis, on comparera ce métier à ton profil.</p>
-          <input
-            id="job"
-            type="text"
-            value={entree.job_voulu ?? ""}
-            maxLength={120}
-            onChange={(e) => setEntree({ ...entree, job_voulu: e.target.value || null })}
+            libelle="Ton statut"
+            options={props.statuts}
+            valeur={entree.statut || null}
+            choisir={(v) => setEntree({ ...entree, statut: v ?? "" })}
+            invalide={tente && !statutValide}
           />
-        </div>
+        ) : (
+          <p className="indication" role="status">Chargement des choix…</p>
+        )}
+        {tente && !statutValide && props.statuts.length > 0 && <p className="erreur">Choisis ton statut.</p>}
 
         {props.reveil && (
           <p className="indication" role="status">
-            Le serveur se réveille, cela peut prendre jusqu'à une minute. Tu peux remplir le formulaire en attendant.
+            Le serveur se réveille, cela peut prendre jusqu&apos;à une minute.
           </p>
         )}
         {props.erreurServeur && <p className="erreur">{props.erreurServeur}</p>}
         <button className="bouton" type="submit" disabled={!props.pret}>
-          Continuer
+          Passer aux questions
         </button>
-      </form>
-    </section>
-  );
-}
-
-/* ------------------------------------------------------------------------- */
-
-function EcranSituation(props: {
-  champs: ChampSituation[];
-  situation: Situation;
-  setSituation: (s: Situation | null) => void;
-  retour: () => void;
-  continuer: () => void;
-}) {
-  const { situation, setSituation } = props;
-  const modifier = (champ: keyof Situation, valeur: string) =>
-    setSituation({ ...situation, [champ]: valeur.trim() === "" ? null : valeur });
-
-  return (
-    <section className="situation">
-      <button type="button" className="retour" onClick={props.retour}>
-        ← Retour
-      </button>
-      <h1>Ta situation</h1>
-      <p className="chapeau">
-        Facultatif, mais c'est ce qui rend le résultat utile. Décris ce que tu cherches à résoudre et les moyens dont tu
-        disposes : les pistes proposées tiendront dans ces limites.
-      </p>
-
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          props.continuer();
-        }}
-      >
-        <div className="champ">
-          <label htmlFor="problematique">Ta problématique</label>
-          <p className="indication">En une ou deux phrases : ce que tu veux changer, et ce qui te bloque.</p>
-          <textarea
-            id="problematique"
-            rows={3}
-            maxLength={300}
-            placeholder="ex. Je veux quitter l'hôpital sans reprendre de longues études."
-            value={situation.problematique ?? ""}
-            onChange={(e) => modifier("problematique", e.target.value)}
-          />
-        </div>
-
-        <div className="grille-moyens">
-          {props.champs.map((champ) => (
-            <div className="champ" key={champ.nom}>
-              <label htmlFor={champ.nom}>{champ.libelle}</label>
-              <select
-                id={champ.nom}
-                value={(situation[champ.nom as keyof Situation] as string | null) ?? ""}
-                onChange={(e) => modifier(champ.nom as keyof Situation, e.target.value)}
-              >
-                <option value="">Non précisé</option>
-                {champ.choix.map((c) => (
-                  <option key={c.valeur} value={c.valeur}>
-                    {c.libelle}
-                  </option>
-                ))}
-              </select>
-            </div>
-          ))}
-        </div>
-
-        <div className="champ">
-          <label htmlFor="contrainte">Une contrainte importante</label>
-          <p className="indication">Ce qui doit absolument être respecté.</p>
-          <input
-            id="contrainte"
-            type="text"
-            maxLength={200}
-            placeholder="ex. je ne peux pas déménager, je dois garder un salaire"
-            value={situation.contrainte ?? ""}
-            onChange={(e) => modifier("contrainte", e.target.value)}
-          />
-        </div>
-
-        <div className="actions">
-          <button className="bouton" type="submit">
-            Commencer le questionnaire
-          </button>
-          <button
-            type="button"
-            className="lien"
-            onClick={() => {
-              setSituation(null);
-              props.continuer();
-            }}
-          >
-            Passer cette étape
-          </button>
-        </div>
       </form>
     </section>
   );
@@ -408,7 +397,7 @@ function Questions(props: {
   setIndex: (i: number) => void;
   reponses: Record<string, Reponse>;
   setReponses: (r: Record<string, Reponse>) => void;
-  erreurServeur: string | null;
+  retour: () => void;
   terminer: () => void;
 }) {
   const { questionnaire, index, reponses } = props;
@@ -419,13 +408,29 @@ function Questions(props: {
   const max = questionnaire.max_choix;
   const derniere = index === total - 1;
 
+  // Sens du glissement : la question suivante arrive de la droite, la précédente de la gauche.
+  const precedent = useRef(index);
+  const sens = index >= precedent.current ? "avance" : "recule";
+  useLayoutEffect(() => {
+    precedent.current = index;
+  }, [index]);
+
+  const navigation = useRef<HTMLDivElement>(null);
+
   function basculer(id: string) {
     const option_ids = choisis.includes(id) ? choisis.filter((x) => x !== id) : [...choisis, id];
     if (option_ids.length > max) return;
     props.setReponses({ ...reponses, [question.id]: { ...reponse, option_ids } });
+    // Premier choix : on amène le bouton « suivant » sous les yeux (utile sur téléphone).
+    if (choisis.length === 0 && option_ids.length === 1) {
+      requestAnimationFrame(() =>
+        navigation.current?.scrollIntoView({ behavior: mouvementReduit() ? "auto" : "smooth", block: "nearest" }),
+      );
+    }
   }
 
   function suivant() {
+    if (choisis.length === 0) return;
     if (derniere) props.terminer();
     else {
       props.setIndex(index + 1);
@@ -433,73 +438,225 @@ function Questions(props: {
     }
   }
 
+  function precedente() {
+    if (index === 0) props.retour();
+    else {
+      props.setIndex(index - 1);
+      window.scrollTo(0, 0);
+    }
+  }
+
+  // Clavier : 1, 2, 3… pour choisir, Entrée pour continuer (sauf pendant qu'on écrit).
+  const clavier = useRef({ basculer, suivant });
+  clavier.current = { basculer, suivant };
+  useEffect(() => {
+    function touche(e: KeyboardEvent) {
+      const cible = e.target as HTMLElement;
+      if (cible.closest("input, textarea, select") || e.metaKey || e.ctrlKey || e.altKey) return;
+      const n = Number(e.key);
+      if (Number.isInteger(n) && n >= 1 && n <= question.options.length) {
+        e.preventDefault();
+        clavier.current.basculer(question.options[n - 1].id);
+      } else if (e.key === "Enter" && (!cible.closest("button, a") || cible.closest(".option"))) {
+        // Sur une réponse qu'on vient de cliquer, Entrée continue (au lieu de la décocher).
+        e.preventDefault();
+        clavier.current.suivant();
+      }
+    }
+    window.addEventListener("keydown", touche);
+    return () => window.removeEventListener("keydown", touche);
+  }, [question]);
+
   return (
     <section>
       <div className="avancement">
         <span>
           Question {index + 1} sur {total}
         </span>
+        <span className="douce petite raccourcis">Touches 1 à {question.options.length}, puis Entrée</span>
       </div>
       <div className="barre" aria-hidden="true">
-        <div style={{ width: `${(index / total) * 100}%` }} />
+        <div style={{ width: `${((index + (choisis.length > 0 ? 1 : 0)) / total) * 100}%` }} />
       </div>
 
-      {question.illustration === "tramway" && <IllustrationTramway />}
-      <p className="theme">{question.theme}</p>
-      <h1 className="question-texte">{question.texte}</h1>
-      <p className="consigne">
-        Choisis la réponse qui te ressemble le plus. Si tu hésites vraiment, tu peux en cocher {EN_LETTRES[max] ?? max}.
-      </p>
+      <div key={index} className={`glisse ${sens}`}>
+        {question.illustration === "tramway" && <IllustrationTramway />}
+        <p className="theme">{question.theme}</p>
+        <h1 className="question-texte">{question.texte}</h1>
+        <p className="consigne">
+          Choisis la réponse qui te ressemble le plus. Si tu hésites vraiment, tu peux en cocher{" "}
+          {EN_LETTRES[max] ?? max}.
+        </p>
 
-      <ul className="options">
-        {question.options.map((o) => {
-          const choisi = choisis.includes(o.id);
-          return (
-            <li key={o.id}>
-              <button
-                type="button"
-                className="option"
-                aria-pressed={choisi}
-                disabled={!choisi && choisis.length >= max}
-                onClick={() => basculer(o.id)}
-              >
-                {o.texte}
-              </button>
-            </li>
-          );
-        })}
-      </ul>
+        <ul className="options">
+          {question.options.map((o) => {
+            const choisi = choisis.includes(o.id);
+            return (
+              <li key={o.id}>
+                <button
+                  type="button"
+                  className="option"
+                  aria-pressed={choisi}
+                  disabled={!choisi && choisis.length >= max}
+                  onClick={() => basculer(o.id)}
+                >
+                  {o.texte}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
 
-      {question.relance && (
-        <div className="relance">
-          <label htmlFor="relance">{question.relance}</label>
-          <p className="indication">Facultatif. Ta réponse aidera à affiner ton portrait.</p>
-          <textarea
-            id="relance"
-            maxLength={500}
-            value={reponse.texte_libre ?? ""}
-            onChange={(e) =>
-              props.setReponses({ ...reponses, [question.id]: { ...reponse, texte_libre: e.target.value || null } })
-            }
-          />
-        </div>
-      )}
-
-      {props.erreurServeur && <p className="erreur">{props.erreurServeur}</p>}
-      <div className="navigation">
-        {index > 0 ? (
-          <button type="button" className="lien-bouton" onClick={() => props.setIndex(index - 1)}>
-            Question précédente
-          </button>
-        ) : (
-          <span />
+        {question.relance && (
+          <div className="relance">
+            <label htmlFor="relance">{question.relance}</label>
+            <p className="indication">Facultatif. Ta réponse aidera à affiner ton portrait.</p>
+            <textarea
+              id="relance"
+              maxLength={500}
+              value={reponse.texte_libre ?? ""}
+              onChange={(e) =>
+                props.setReponses({ ...reponses, [question.id]: { ...reponse, texte_libre: e.target.value || null } })
+              }
+            />
+          </div>
         )}
+      </div>
+
+      <div className="navigation" ref={navigation}>
+        <button type="button" className="lien-bouton" onClick={precedente}>
+          {index === 0 ? "Retour" : "Question précédente"}
+        </button>
         <button type="button" className="bouton" disabled={choisis.length === 0} onClick={suivant}>
-          {derniere ? "Voir mon résultat" : "Question suivante"}
+          {derniere ? "Dernière étape" : "Question suivante"}
         </button>
       </div>
     </section>
   );
+}
+
+/* ------------------------------------------------------------------------- */
+
+function EcranSituation(props: {
+  champs: ChampSituation[];
+  entree: Entree;
+  setEntree: (e: Entree) => void;
+  erreurServeur: string | null;
+  retour: () => void;
+  voir: (finale: Entree) => void;
+}) {
+  const { entree, setEntree } = props;
+  const situation = entree.situation ?? SITUATION_VIDE;
+  const modifier = (champ: keyof Situation, valeur: string | null) =>
+    setEntree({ ...entree, situation: { ...situation, [champ]: valeur && valeur.trim() !== "" ? valeur : null } });
+
+  return (
+    <section className="situation glisse">
+      <button type="button" className="retour" onClick={props.retour}>
+        ← Revenir aux questions
+      </button>
+      <h1>Dernière étape : ta situation</h1>
+      <p className="chapeau">
+        Tout est facultatif. Plus tu en dis, plus les pistes tiendront dans tes moyens.
+      </p>
+
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          props.voir(entree);
+        }}
+      >
+        <div className="champ">
+          <label htmlFor="job">Un métier qui te fait envie ?</label>
+          <p className="indication">On le comparera à ton profil et on le montrera en premier.</p>
+          <input
+            id="job"
+            type="text"
+            placeholder="ex. agent immobilier, dev, infirmière"
+            value={entree.job_voulu ?? ""}
+            maxLength={120}
+            onChange={(e) => setEntree({ ...entree, job_voulu: e.target.value || null })}
+          />
+        </div>
+
+        {props.champs.map((champ) => (
+          <Choix
+            key={champ.nom}
+            id={champ.nom}
+            libelle={champ.libelle}
+            options={champ.choix}
+            valeur={(situation[champ.nom as keyof Situation] as string | null) ?? null}
+            choisir={(v) => modifier(champ.nom as keyof Situation, v)}
+            facultatif
+          />
+        ))}
+
+        <details className="plus-situation" open={Boolean(situation.problematique || situation.contrainte)}>
+          <summary>Préciser avec tes mots</summary>
+          <div className="champ">
+            <label htmlFor="problematique">Ce que tu veux changer, et ce qui te bloque</label>
+            <textarea
+              id="problematique"
+              rows={3}
+              maxLength={300}
+              placeholder="ex. Je veux quitter l'hôpital sans reprendre de longues études."
+              value={situation.problematique ?? ""}
+              onChange={(e) => modifier("problematique", e.target.value)}
+            />
+          </div>
+          <div className="champ">
+            <label htmlFor="contrainte">Une contrainte à respecter absolument</label>
+            <input
+              id="contrainte"
+              type="text"
+              maxLength={200}
+              placeholder="ex. je ne peux pas déménager, je dois garder un salaire"
+              value={situation.contrainte ?? ""}
+              onChange={(e) => modifier("contrainte", e.target.value)}
+            />
+          </div>
+        </details>
+
+        {props.erreurServeur && <p className="erreur">{props.erreurServeur}</p>}
+        <div className="actions">
+          <button className="bouton bouton-grand" type="submit">
+            Voir mon résultat
+          </button>
+          <button type="button" className="lien" onClick={() => props.voir({ ...entree, situation: null })}>
+            Passer cette étape
+          </button>
+        </div>
+      </form>
+    </section>
+  );
+}
+
+/* ------------------------------------------------------------------------- */
+
+// Résultat dévoilé dans l'ordre de lecture : chaque bloc marqué data-devoile apparaît une fois,
+// quand il arrive à l'écran (ceux déjà visibles, l'un après l'autre). Sans JavaScript ou avec
+// « moins d'animations », tout est simplement affiché.
+function useDevoilement(racine: React.RefObject<HTMLElement | null>) {
+  useEffect(() => {
+    const el = racine.current;
+    if (!el || mouvementReduit() || !("IntersectionObserver" in window)) return;
+    el.classList.add("js-devoile");
+    const observateur = new IntersectionObserver(
+      (entrees) => {
+        entrees
+          .filter((e) => e.isIntersecting)
+          .forEach((e, rang) => {
+            const bloc = e.target as HTMLElement;
+            bloc.style.transitionDelay = `${Math.min(rang, 6) * 110}ms`;
+            bloc.classList.add("vu");
+            observateur.unobserve(bloc);
+          });
+      },
+      { threshold: 0.12, rootMargin: "0px 0px -5% 0px" },
+    );
+    el.querySelectorAll("[data-devoile]").forEach((b) => observateur.observe(b));
+    return () => observateur.disconnect();
+  }, [racine]);
 }
 
 /* ------------------------------------------------------------------------- */
@@ -613,7 +770,7 @@ function CarteMetier({
   principale?: boolean;
 }) {
   return (
-    <article className={principale ? "carte-metier principale" : "carte-metier"}>
+    <article className={principale ? "carte-metier principale" : "carte-metier"} data-devoile>
       <p className="etiquette">{etiquette}</p>
       <h3>{metier.titre}</h3>
       <p className="resume">{texte}</p>
@@ -671,9 +828,12 @@ function PageResultat({
   const ecart = redaction?.ecart_job_voulu ?? sortie.ecart_job_voulu;
 
   const vise = sortie.metier_vise;
+  const racine = useRef<HTMLElement>(null);
+  useDevoilement(racine);
   return (
-    <article className="resultat">
+    <article className="resultat" ref={racine}>
       <header className="colonne-profil">
+        <div data-devoile>
         <p className="douce">Ton profil</p>
         <h1 className="profil">{resultat.nom_profil}</h1>
         <p className="trait">
@@ -684,8 +844,9 @@ function PageResultat({
               : `, avec une forte part ${secondaire}`
             : ""}
         </p>
+        </div>
         {resultat.description_profil && (
-          <p className="philosophie">
+          <p className="philosophie" data-devoile>
             {resultat.description_profil}
             {resultat.philosophes.length > 0 && (
               <span className="douce"> Comme {resultat.philosophes.join(", ").replace(/, ([^,]*)$/, " et $1")}.</span>
@@ -698,7 +859,7 @@ function PageResultat({
           </p>
         )}
 
-        <figure className="citation">
+        <figure className="citation" data-devoile>
           <blockquote>« {sortie.citation.texte} »</blockquote>
           <figcaption>
             {sortie.citation.auteur}, <cite>{sortie.citation.livre}</cite>
@@ -718,7 +879,7 @@ function PageResultat({
 
 
       <div className="colonne-metiers">
-        <div className="tete-colonne">
+        <div className="tete-colonne" data-devoile>
           <h2 className="titre-colonne">Tes métiers</h2>
           {demande && (
             <GarderResultat
@@ -774,11 +935,13 @@ function PageResultat({
         )}
 
         {resultat.opportunites_possibles && (
+          <div data-devoile>
           <OffresEtFormations
             metiers={[...(vise ? [vise] : []), sortie.metier_principal, ...sortie.metiers_alternatifs]
               .map((m) => m.id)
               .filter((id): id is string => !!id)}
           />
+          </div>
         )}
 
         {resultat.entree.situation?.problematique && (
@@ -800,7 +963,7 @@ function PageResultat({
       </div>
 
       <aside className="colonne-suite">
-        <section className="bloc">
+        <section className="bloc" data-devoile>
           <h2>Tes scores</h2>
           <ul className="scores">
             {profil.scores.map((s) => (
@@ -815,7 +978,7 @@ function PageResultat({
           </ul>
         </section>
 
-        <section className="bloc">
+        <section className="bloc" data-devoile>
           <h2>Le livre à lire en premier</h2>
           <p>
             <cite>{sortie.livre_a_lire.titre}</cite>, {sortie.livre_a_lire.auteur}.{" "}
@@ -826,7 +989,7 @@ function PageResultat({
         </section>
 
         {resultat.echos.length > 0 && (
-          <section className="bloc">
+          <section className="bloc" data-devoile>
             <h2>Ce que tes réponses disent de toi</h2>
             <ul className="echos">
               {resultat.echos.map((e) => (

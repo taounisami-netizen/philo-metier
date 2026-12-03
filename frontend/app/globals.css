@@ -31,6 +31,7 @@ body {
   max-width: var(--mesure);
   margin: 0 auto;
   padding: 4.5rem 1.5rem 6rem;
+  overflow-x: clip; /* le glissement d'un écran à l'autre ne crée jamais de barre horizontale */
 }
 
 h1, h2, h3 { font-weight: 300; line-height: 1.15; margin: 0; letter-spacing: -0.01em; }
@@ -137,6 +138,59 @@ button {
 
 .relance { margin-bottom: 2.5rem; }
 .navigation { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+
+/* --- Parcours guidé ---------------------------------------------------- */
+
+/* Le fil des étapes : ce qui est fait, où l'on est, ce qui reste. */
+.parcours { margin: 0 0 2.25rem; }
+.parcours ol { list-style: none; margin: 0; padding: 0; display: flex; gap: 0.4rem 1.4rem; flex-wrap: wrap;
+  font-size: 0.9rem; color: var(--encre-douce); }
+.parcours li { position: relative; padding-left: 1.15rem; }
+.parcours li::before { content: ""; position: absolute; left: 0; top: 0.5em; width: 0.55rem; height: 0.55rem;
+  border-radius: 50%; border: 1px solid var(--trait); background: transparent; }
+.parcours li.fait::before { background: var(--vert-de-gris); border-color: var(--vert-de-gris); }
+.parcours li.actuelle { color: var(--encre); font-weight: 600; }
+.parcours li.actuelle::before { border-color: var(--vert-de-gris); box-shadow: inset 0 0 0 2px var(--papier);
+  background: var(--vert-de-gris); }
+
+.accueil .deroule { margin: 0 0 2.5rem; padding-left: 1.3rem; }
+.accueil .deroule li { margin-bottom: 0.45rem; }
+.accueil .deroule strong { font-weight: 600; }
+.bouton-grand { padding: 0.8rem 2rem; font-size: 1.15rem; }
+
+/* Un choix parmi quelques-uns : des boutons visibles d'un coup d'œil, un clic suffit. */
+.libelle { font-size: 1rem; margin-bottom: 0.5rem; }
+.puces { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.puce {
+  font: inherit; font-size: 0.98rem; cursor: pointer;
+  background: var(--carte); color: var(--encre);
+  border: 1px solid var(--trait); border-radius: 999px;
+  padding: 0.4rem 0.95rem;
+  transition: border-color 0.15s, background-color 0.15s;
+}
+@media (hover: hover) { .puce:not([aria-checked="true"]):hover { border-color: var(--encre-douce); background: #fff; } }
+.puce[aria-checked="true"] { background: var(--choisi); border-color: var(--vert-de-gris); color: var(--vert-de-gris-fonce); }
+.puce:focus-visible { outline: 2px solid var(--vert-de-gris); outline-offset: 2px; }
+[role="radiogroup"][aria-invalid="true"] .puce { border-color: var(--erreur); }
+
+.situation details.plus-situation { margin-bottom: 2rem; }
+.situation details.plus-situation > summary { cursor: pointer; color: var(--vert-de-gris-fonce); margin-bottom: 1rem; }
+
+/* Raccourcis clavier : annoncés seulement là où il y a un clavier et une souris. */
+.raccourcis { display: none; }
+@media (hover: hover) and (pointer: fine) { .raccourcis { display: inline; } }
+
+/* Le seul mouvement : chaque écran glisse doucement à sa place (de la droite en avançant, de la
+   gauche en revenant), et le résultat se dévoile bloc par bloc, une seule fois, en défilant. */
+@media (prefers-reduced-motion: no-preference) {
+  .glisse { animation: glisse-avance 0.38s cubic-bezier(0.2, 0.7, 0.2, 1); }
+  .glisse.recule { animation-name: glisse-recule; }
+  .js-devoile [data-devoile] { opacity: 0; transform: translateY(16px);
+    transition: opacity 0.55s ease-out, transform 0.55s cubic-bezier(0.2, 0.7, 0.2, 1); }
+  .js-devoile [data-devoile].vu { opacity: 1; transform: none; }
+}
+@keyframes glisse-avance { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: none; } }
+@keyframes glisse-recule { from { opacity: 0; transform: translateX(-24px); } to { opacity: 1; transform: none; } }
 
 /* --- Chargement --------------------------------------------------------- */
 
